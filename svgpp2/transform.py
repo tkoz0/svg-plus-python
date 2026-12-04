@@ -8,7 +8,7 @@ Design notes:
 '''
 
 from .affine import Affine2, Affine2LikeType
-from .helpers import numberFormatter, sincosDeg, _checkTolAndScale
+from .helpers import numberFormatter, sincosDeg, _checkTolAndScale, _checkFloat
 from .vec import Vec2, Vec2LikeType
 
 from abc import ABC, abstractmethod
@@ -24,6 +24,11 @@ __all__ = [
     'TransformSkewY',
     'TransformMatrix'
 ]
+
+# sentinel value for no argument provided
+class _UnsetType:
+    __slots__ = ()
+_UNSET = _UnsetType()
 
 # Note: in SVG transform strings, the transformations are applied right to left.
 # For example, "scale(5) rotate(10)" does the rotation first then the scale.
@@ -194,11 +199,14 @@ class TransformBase(ABC):
             and Vec2.areNearlyEqual(affine.xAxis,Vec2(1,0),relTol=0.0,absTol=tol)
             and Vec2.areNearlyEqual(affine.yAxis,Vec2(0,1),relTol=0.0,absTol=tol))
 
-    def apply(self, x: float|Vec2LikeType, y: float|None = None) -> Vec2:
+    def apply(self, x: float|Vec2LikeType, y: float|_UnsetType = _UNSET) -> Vec2:
         '''
         Apply the transformation to a Vec2 point.
         '''
-        return self.toAffine2().apply(x,y)
+        if isinstance(y,_UnsetType):
+            return self.toAffine2().apply(x)
+        else:
+            return self.toAffine2().apply(x,y)
 
     def __setattr__(self, name, value):
         raise AttributeError(f'{type(self).__name__} is immutable')
@@ -278,17 +286,35 @@ class TransformBase(ABC):
 class TransformTranslate(TransformBase):
     '''
     Translation transformation, for SVG.
-    Constructor args are passed to Vec2.
+    The translation offset can be specified with 2 scalar components or a type
+    convertible to Vec2.
     '''
     offset: Vec2
     __slots__ = ('offset',)
 
-    def __init__(self, ox: float|Vec2LikeType|None = None, oy: float|None = None):
+    def __init__(self, ox: float|Vec2LikeType|_UnsetType = _UNSET, oy: float|_UnsetType = _UNSET):
         '''
         Initialize a translation. The arguments are passed to Vec2 so it is
         compatible with floats, Vec2, or tuple/list pairs.
         '''
-        object.__setattr__(self,'offset',Vec2(ox,oy))
+        if ox is None or oy is None:
+            raise TypeError('TransformTranslate init does not accept None')
+        elif isinstance(ox,bool) or isinstance(oy,bool):
+            raise TypeError('TransformTranslate init does not accept bool')
+        elif isinstance(ox,_UnsetType) and isinstance(oy,_UnsetType):
+            object.__setattr__(self,'offset',Vec2())
+        elif isinstance(ox,(tuple,list,Vec2)):
+            if not isinstance(oy,_UnsetType):
+                raise ValueError('TransformTranslate init from vector takes 1 argument')
+            object.__setattr__(self,'offset',Vec2(ox))
+        elif ((isinstance(ox,(int,float)) and isinstance(oy,_UnsetType))
+            or (isinstance(ox,_UnsetType) and isinstance(oy,(int,float)))):
+            raise ValueError('TransformTranslate init from scalars requires 2 components')
+        elif isinstance(ox,(int,float)) and isinstance(oy,(int,float)):
+            object.__setattr__(self,'offset',Vec2(ox,oy))
+        else:
+            raise TypeError(f'invalid types for TransformTranslate init: '
+                f'({type(ox).__name__},{type(oy).__name__})')
 
     def toSvgString(self, *, numFmt: _NumFmtT = _DEFAULT_NUM_FMT) -> str:
         ox,oy = self.offset
@@ -361,14 +387,15 @@ class TransformTranslate(TransformBase):
 class TransformRotate(TransformBase):
     '''
     Rotation transformation, optionally around a center point, for SVG.
-    The angle is in degrees. The center point is passed to Vec2.
+    The angle is in degrees. The center point can be specified with 2 scalars
+    or a type convertible to Vec2.
     '''
     angleDeg: float
     center: Vec2|None
     __slots__ = ('angleDeg','center')
 
     def __init__(self, angleDeg: float = 0.0,
-            cx: float|Vec2LikeType|None = None, cy: float|None = None):
+            cx: float|Vec2LikeType|_UnsetType = _UNSET, cy: float|_UnsetType = _UNSET):
         '''
         Initialize a rotation. The angle is in degrees.
         If a center is provided, it is included with the serialization,
@@ -377,10 +404,24 @@ class TransformRotate(TransformBase):
         if not math.isfinite(angleDeg):
             raise ValueError(f'angle must be finite, not {angleDeg!r}')
         object.__setattr__(self,'angleDeg',float(angleDeg))
-        if cx is None and cy is None:
+        if cx is None or cy is None:
+            raise TypeError('TransformRotate init does not accept None')
+        elif isinstance(cx,bool) or isinstance(cy,bool):
+            raise TypeError('TransformRotate init does not accept bool')
+        elif isinstance(cx,_UnsetType) and isinstance(cy,_UnsetType):
             object.__setattr__(self,'center',None)
-        else:
+        elif isinstance(cx,(tuple,list,Vec2)):
+            if not isinstance(cy,_UnsetType):
+                raise ValueError('TransformRotate center from vector takes 1 argument')
+            object.__setattr__(self,'center',Vec2(cx))
+        elif ((isinstance(cx,(int,float)) and isinstance(cy,_UnsetType))
+            or (isinstance(cx,_UnsetType) and isinstance(cy,(int,float)))):
+            raise ValueError('TransformRotate center from scalars requires 2 components')
+        elif isinstance(cx,(int,float)) and isinstance(cy,(int,float)):
             object.__setattr__(self,'center',Vec2(cx,cy))
+        else:
+            raise TypeError('invalid types for TransformRotate center: '
+                f'({type(cx).__name__},{type(cy).__name__})')
 
     def toSvgString(self, *, numFmt: _NumFmtT = _DEFAULT_NUM_FMT) -> str:
         if self.center is None:
@@ -414,7 +455,7 @@ class TransformRotate(TransformBase):
             raise ValueError(f'Not a rotation (x axis is not unit length): {affine!r}')
         if not math.isclose(affine.yAxis.magnitudeSquared(),1.0,rel_tol=0.0,abs_tol=tol):
             raise ValueError(f'Not a rotation (y axis is not unit length): {affine!r}')
-        if not Vec2.areOrthogonal(affine.xAxis,affine.yAxis,tol=tol):
+        if not Vec2.areNearlyOrthogonal(affine.xAxis,affine.yAxis,tol=tol):
             raise ValueError(f'Not a rotation (axes are not orthogonal): {affine!r}')
         # compute determinant from cross product
         if not math.isclose(Vec2.cross(affine.xAxis,affine.yAxis),1.0,rel_tol=0.0,abs_tol=tol):
@@ -550,17 +591,32 @@ class TransformScale(TransformBase):
     sy: float|None
     __slots__ = ('sx','sy')
 
-    def __init__(self, sx: float = 1.0, sy: float|None = None):
+    def __init__(self, sx: float = 1.0, sy: float|_UnsetType = _UNSET):
         '''
         Initialize a scaling. If one arg is provided, the scale is applied
         equally in both axes. If both are provided, axis scales may differ.
         '''
-        if not math.isfinite(sx):
-            raise ValueError(f'x scale must be finite, not {sx!r}')
-        if sy is not None and not math.isfinite(sy):
-            raise ValueError(f'y scale must be finite, not {sy!r}')
-        object.__setattr__(self,'sx',float(sx))
-        object.__setattr__(self,'sy', None if sy is None else float(sy))
+        if sx is None or sy is None:
+            raise TypeError('TransformScale init does not accept None')
+        elif isinstance(sx,bool) or isinstance(sy,bool):
+            raise TypeError('TransformScale init does not accept bool')
+        elif isinstance(sx,_UnsetType) and isinstance(sy,_UnsetType):
+            object.__setattr__(self,'sx',1.0)
+            object.__setattr__(self,'sy',None)
+        elif isinstance(sx,_UnsetType) and isinstance(sy,(int,float)):
+            # if one is provided, use same scale
+            object.__setattr__(self,'sx',_checkFloat(sy))
+            object.__setattr__(self,'sy',None)
+        elif isinstance(sx,(int,float)) and isinstance(sy,_UnsetType):
+            # if one is provided, use same scale
+            object.__setattr__(self,'sx',_checkFloat(sx))
+            object.__setattr__(self,'sy',None)
+        elif isinstance(sx,(int,float)) and isinstance(sy,(int,float)):
+            object.__setattr__(self,'sx',_checkFloat(sx))
+            object.__setattr__(self,'sy',_checkFloat(sy))
+        else:
+            raise TypeError(f'invalid types for TransformScale init: '
+                f'({type(sx).__name__},{type(sy).__name__})')
 
     def toSvgString(self, *, numFmt: _NumFmtT = _DEFAULT_NUM_FMT) -> str:
         if self.sy is None:
@@ -569,7 +625,7 @@ class TransformScale(TransformBase):
             return f'scale({numFmt(self.sx)} {numFmt(self.sy)})'
 
     def toAffine2(self) -> Affine2:
-        return Affine2.scale(self.sx,self.sy)
+        return Affine2.scale(self.sx) if self.sy is None else Affine2.scale(self.sx,self.sy)
 
     @staticmethod
     def fromAffine2(affine: Affine2LikeType, *,
@@ -612,7 +668,10 @@ class TransformScale(TransformBase):
             raise ZeroDivisionError('cannot invert zero x scale')
         if self.sy is not None and self.sy == 0.0:
             raise ZeroDivisionError('cannot invert zero y scale')
-        return TransformScale(1.0/self.sx, None if self.sy is None else 1.0/self.sy)
+        if self.sy is None:
+            return TransformScale(1.0/self.sx)
+        else:
+            return TransformScale(1.0/self.sx, 1.0/self.sy)
 
     def compose(self, other: TransformBase, *,
             tol: float = 1e-9, scale: float = 1.0) -> TransformBase:

@@ -20,6 +20,11 @@ __all__ = [
 # Affine2 and related types that express its quantities.
 Affine2LikeType = Union['Affine2',tuple,list]
 
+# sentinel value for no argument provided
+class _UnsetType:
+    __slots__ = ()
+_UNSET = _UnsetType()
+
 class Affine2:
     '''
     An immutable 2D affine transformation.
@@ -38,9 +43,9 @@ class Affine2:
     __slots__ = ('xAxis','yAxis','origin')
 
     def __init__(self,
-        xAxis: Vec2LikeType|Affine2LikeType|None = None,
-        yAxis: Vec2LikeType|None = None,
-        origin: Vec2LikeType|None = None
+        xAxis: Vec2LikeType|Affine2LikeType|_UnsetType = _UNSET,
+        yAxis: Vec2LikeType|_UnsetType = _UNSET,
+        origin: Vec2LikeType|_UnsetType = _UNSET
     ):
         '''
         Construction supported from 3 Vec2 or tuple/list of length 2.
@@ -59,8 +64,10 @@ class Affine2:
         The defaults are for the identity transformation.
         Shared defaults are fine since Vec2 is immutable.
         '''
-        if isinstance(xAxis,Affine2):
-            if yAxis is not None or origin is not None:
+        if xAxis is None or yAxis is None or origin is None:
+            raise TypeError('Affine2 init does not accept None')
+        elif isinstance(xAxis,Affine2):
+            if not isinstance(yAxis,_UnsetType) or not isinstance(origin,_UnsetType):
                 raise ValueError('Affine2 init from Affine2 takes 1 argument')
             affine = xAxis
             valueXAxis = affine.xAxis
@@ -69,16 +76,16 @@ class Affine2:
         elif isinstance(xAxis,(tuple,list)) and len(xAxis) == 6:
             # xAxis might be a tuple/list for Affine2 (length 6)
             # If the length is not 6, fall back to construction from 3 Vec2
-            if yAxis is not None or origin is not None:
+            if not isinstance(yAxis,_UnsetType) or not isinstance(origin,_UnsetType):
                 raise ValueError('Affine2 init from length 6 tuple/list takes 1 argument')
             a,b,c,d,e,f = xAxis
             valueXAxis = Vec2(a,b)
             valueYAxis = Vec2(c,d)
             valueOrigin = Vec2(e,f)
         else: # construct from 3 Vec2, make sure defaults are handled
-            valueXAxis = Vec2(1.0,0.0) if xAxis is None else Vec2(xAxis)
-            valueYAxis = Vec2(0.0,1.0) if yAxis is None else Vec2(yAxis)
-            valueOrigin = Vec2(origin) # None gives us (0,0) which is desired
+            valueXAxis = Vec2(1.0,0.0) if isinstance(xAxis,_UnsetType) else Vec2(xAxis)
+            valueYAxis = Vec2(0.0,1.0) if isinstance(yAxis,_UnsetType) else Vec2(yAxis)
+            valueOrigin = Vec2() if isinstance(origin,_UnsetType) else Vec2(origin)
         # bypass the __setattr__ exception for construction
         # Affine2.__setattr__ throws to enforce immutability
         object.__setattr__(self,'xAxis',valueXAxis)
@@ -171,15 +178,16 @@ class Affine2:
         '''
         return self
 
-    def apply(self, x: float|Vec2LikeType|None, y: float|None = None) -> Vec2:
+    def apply(self, x: float|Vec2LikeType, y: float|_UnsetType = _UNSET) -> Vec2:
         '''
         Apply this transformation to a given point.
         The arguments are converted to Vec2.
         '''
-        p = Vec2(x,y)
+        # _UnsetType is not public so type:ignore should be fine here
+        p = Vec2(x) if isinstance(y,_UnsetType) else Vec2(x,y)
         return p.x*self.xAxis + p.y*self.yAxis + self.origin
 
-    def __call__(self, x: float|Vec2LikeType|None, y: float|None = None) -> Vec2:
+    def __call__(self, x: float|Vec2LikeType, y: float|_UnsetType = _UNSET) -> Vec2:
         '''
         Convenience operator for apply().
         '''
@@ -301,27 +309,57 @@ class Affine2:
         return Affine2(xAxis,yAxis,origin)
 
     @staticmethod
-    def translate(tx: float|Vec2LikeType|None, ty: float|None = None) -> Affine2:
+    def translate(tx: float|Vec2LikeType|_UnsetType = _UNSET,
+            ty: float|_UnsetType = _UNSET) -> Affine2:
         '''
         Translation affine transformation. No scale/skew.
         Arguments are constructed into a Vec2.
         '''
-        return Affine2(origin=Vec2(tx,ty))
+        if tx is None or ty is None:
+            raise TypeError('Affine2.translate does not accept None')
+        elif isinstance(tx,bool) or isinstance(ty,bool):
+            raise TypeError('Affine2.translate does not accept bool')
+        elif isinstance(tx,_UnsetType) and isinstance(ty,_UnsetType):
+            return Affine2()
+        elif isinstance(tx,(tuple,list,Vec2)):
+            if not isinstance(ty,_UnsetType):
+                raise ValueError('Affine2.translate from vector takes 1 argument')
+            return Affine2(origin=tx)
+        elif ((isinstance(tx,_UnsetType) and isinstance(ty,(int,float)))
+            or (isinstance(tx,(int,float)) and isinstance(ty,_UnsetType))):
+            raise ValueError('Affine2.translate from scalars requires 2 components')
+        elif isinstance(tx,(int,float)) and isinstance(ty,(int,float)):
+            return Affine2(origin=Vec2(tx,ty))
+        else:
+            raise TypeError(f'invalid types for Affine2.translate: '
+                f'({type(tx).__name__},{type(ty).__name__})')
 
     @staticmethod
-    def scale(sx: float, sy: float|None = None) -> Affine2:
+    def scale(sx: float|_UnsetType = _UNSET, sy: float|_UnsetType = _UNSET) -> Affine2:
         '''
         Scale axes affine transformation. No translation/skew.
         If given one number, scales both axes equally.
         '''
-        if sy is None: # try single float parameter to scale both axes equally
-            sx = float(sx)
-            return Affine2(Vec2(sx,0.0),Vec2(0.0,sx))
-        else:
+        if sx is None or sy is None:
+            raise TypeError('Affine2.scale does not accept None')
+        elif isinstance(sx,bool) or isinstance(sy,bool):
+            raise TypeError('Affine2.scale does not accept bool')
+        elif isinstance(sx,_UnsetType) and isinstance(sy,_UnsetType):
+            return Affine2()
+        elif isinstance(sx,_UnsetType) and isinstance(sy,(int,float)):
+            # if one is provided, use same scale
+            return Affine2(Vec2(float(sy),0.0),Vec2(0.0,float(sy)))
+        elif isinstance(sx,(int,float)) and isinstance(sy,_UnsetType):
+            # if one is provided, use same scale
+            return Affine2(Vec2(float(sx),0.0),Vec2(0.0,float(sx)))
+        elif isinstance(sx,(int,float)) and isinstance(sy,(int,float)):
             return Affine2(Vec2(float(sx),0.0),Vec2(0.0,float(sy)))
+        else:
+            raise TypeError(f'invalid types for Affine2.scale: '
+                f'({type(sx).__name__},{type(sy).__name__})')
 
     @staticmethod
-    def rotateRad(angleRad: float) -> Affine2:
+    def rotateRad(angleRad: float = 0.0) -> Affine2:
         '''
         Rotation affine transformation (radians).
         For y-up and positive angle, this is counterclockwise.
@@ -332,7 +370,7 @@ class Affine2:
         return Affine2(Vec2(c,s),Vec2(-s,c))
 
     @staticmethod
-    def rotateDeg(angleDeg: float) -> Affine2:
+    def rotateDeg(angleDeg: float = 0.0) -> Affine2:
         '''
         Rotation affine transformation (degrees).
         For y-up and positive angle, this is counterclockwise.
@@ -341,28 +379,28 @@ class Affine2:
         return Affine2.rotateRad(math.radians(angleDeg))
 
     @staticmethod
-    def skewXRad(angleRad: float) -> Affine2:
+    def skewXRad(angleRad: float = 0.0) -> Affine2:
         '''
         Skew along X axis affine transformation (radians).
         '''
         return Affine2(yAxis=Vec2(math.tan(angleRad),1.0))
 
     @staticmethod
-    def skewXDeg(angleDeg: float) -> Affine2:
+    def skewXDeg(angleDeg: float = 0.0) -> Affine2:
         '''
         Skew along X axis affine transformation (degrees).
         '''
         return Affine2.skewXRad(math.radians(angleDeg))
 
     @staticmethod
-    def skewYRad(angleRad: float) -> Affine2:
+    def skewYRad(angleRad: float = 0.0) -> Affine2:
         '''
         Skew along Y axis affine transformation (radians).
         '''
         return Affine2(xAxis=Vec2(1.0,math.tan(angleRad)))
 
     @staticmethod
-    def skewYDeg(angleDeg: float) -> Affine2:
+    def skewYDeg(angleDeg: float = 0.0) -> Affine2:
         '''
         Skew along Y axis affine transformation (degrees).
         '''
