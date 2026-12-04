@@ -7,9 +7,9 @@ Design notes:
 - combines the SVG layer intention with further useful math operations
 '''
 
-from .affine import Affine2, Affine2LikeType
+from .affine2 import Affine2, Affine2LikeType
 from .helpers import numberFormatter, sincosDeg, _checkTolAndScale, _checkFloat
-from .vec import Vec2, Vec2LikeType
+from .vec2 import Vec2, Vec2LikeType
 
 from abc import ABC, abstractmethod
 import math

@@ -2,7 +2,7 @@
 Tests for Vec2.
 '''
 
-from svgpp2.vec import Vec2, _argFloatThrow, _argVec2Throw, _returnVec2Throw
+from svgpp2.vec2 import Vec2, _argFloatThrow, _argVec2Throw, _returnVec2Throw
 
 import copy
 import math

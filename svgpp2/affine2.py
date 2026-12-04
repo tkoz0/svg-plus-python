@@ -7,7 +7,7 @@ Design notes:
 '''
 
 from .helpers import sincosRad, _checkTol
-from .vec import Vec2, Vec2LikeType
+from .vec2 import Vec2, Vec2LikeType
 
 import math
 from typing import Union
