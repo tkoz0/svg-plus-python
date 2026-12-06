@@ -2,17 +2,23 @@
 SVGPP2
 '''
 
-from .affine import Affine2
-from .helpers import formatNumber, numberFormatter, sincosRad, sincosDeg
-from .vec import Vec2
-from .transform import \
-    TransformBase, \
-    TransformTranslate, \
-    TransformRotate, \
-    TransformScale, \
-    TransformSkewX, \
-    TransformSkewY, \
+from .affine2 import Affine2
+from .helpers import (
+    formatNumber,
+    numberFormatter,
+    sincosRad,
+    sincosDeg
+)
+from .vec2 import Vec2
+from .transforms import (
+    TransformBase,
+    TransformTranslate,
+    TransformRotate,
+    TransformScale,
+    TransformSkewX,
+    TransformSkewY,
     TransformMatrix
+)
 
 __all__ = [
     'Vec2',
