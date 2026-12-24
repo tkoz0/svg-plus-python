@@ -119,7 +119,7 @@ def _isAngleZero(angleDeg: float, tol: float, /) -> bool:
         det = 2.0*(1.0-angleCos)
     return det <= tol*tol
 
-_NumFmtT = Callable[[float],str]
+_NumberFormatterT = Callable[[float],str]
 
 class TransformBase(ABC):
     '''
@@ -131,7 +131,7 @@ class TransformBase(ABC):
     __slots__ = ()
 
     @abstractmethod
-    def toSvgString(self, *, numFmt: _NumFmtT = _DEFAULT_NUM_FMT) -> str:
+    def toSvgString(self, *, numberFormatter: _NumberFormatterT = _DEFAULT_NUM_FMT) -> str:
         '''
         Convert the transform to a string representation for SVG usage.
         The default number formatter uses python's round trip float to str.
@@ -148,7 +148,7 @@ class TransformBase(ABC):
 
     @staticmethod
     @abstractmethod
-    def fromAffine2(affine: Affine2LikeType, *,
+    def fromAffine2(affine: Affine2LikeType, /, *,
             tol: float = 1e-9, scale: float = 1.0) -> TransformBase:
         '''
         Convert an affine transformation to a transformation object.
@@ -169,7 +169,7 @@ class TransformBase(ABC):
         raise NotImplementedError('subclasses should implement inverse()')
 
     @abstractmethod
-    def compose(self, other: TransformBase, *,
+    def compose(self, other: TransformBase, /, *,
             tol: float = 1e-9, scale: float = 1.0) -> TransformBase:
         '''
         Compose with another transformation. Keeps the specific transformation
@@ -273,7 +273,7 @@ class TransformBase(ABC):
         return (type(self), tuple(getattr(self,slot) for slot in type(self).__slots__))
 
     @staticmethod
-    def areNearlyEqual(left: TransformBase, right: TransformBase, *,
+    def areNearlyEqual(left: TransformBase, right: TransformBase, /, *,
             tol: float = 1e-9, scale: float = 1.0) -> bool:
         '''
         Compare 2 transformations for near equality.
@@ -319,15 +319,15 @@ class TransformTranslate(TransformBase):
             raise TypeError(f'invalid types for TransformTranslate init: '
                 f'({type(ox).__name__},{type(oy).__name__})')
 
-    def toSvgString(self, *, numFmt: _NumFmtT = _DEFAULT_NUM_FMT) -> str:
+    def toSvgString(self, *, numberFormatter: _NumberFormatterT = _DEFAULT_NUM_FMT) -> str:
         ox,oy = self.offset
-        return f'translate({numFmt(ox)} {numFmt(oy)})'
+        return f'translate({numberFormatter(ox)} {numberFormatter(oy)})'
 
     def toAffine2(self) -> Affine2:
         return Affine2.translate(self.offset)
 
     @staticmethod
-    def fromAffine2(affine: Affine2LikeType, *,
+    def fromAffine2(affine: Affine2LikeType, /, *,
             tol: float = 1e-9, scale: float = 1.0) -> TransformTranslate:
         _argAffineThrow(affine)
         tol,scale = _argTolAndScaleThrow(tol,scale)
@@ -340,7 +340,7 @@ class TransformTranslate(TransformBase):
     def inverse(self) -> TransformTranslate:
         return TransformTranslate(-self.offset)
 
-    def compose(self, other: TransformBase, *,
+    def compose(self, other: TransformBase, /, *,
             tol: float = 1e-9, scale: float = 1.0) -> TransformBase:
         '''
         Tolerance is used to check if the rotation is close enough to identity
@@ -424,12 +424,15 @@ class TransformRotate(TransformBase):
             raise TypeError('invalid types for TransformRotate center: '
                 f'({type(cx).__name__},{type(cy).__name__})')
 
-    def toSvgString(self, *, numFmt: _NumFmtT = _DEFAULT_NUM_FMT) -> str:
+    def toSvgString(self, *, numberFormatter: _NumberFormatterT = _DEFAULT_NUM_FMT) -> str:
         if self.center is None:
-            return f'rotate({numFmt(self.angleDeg)})'
+            return f'rotate({numberFormatter(self.angleDeg)})'
         else:
             cx,cy = self.center
-            return f'rotate({numFmt(self.angleDeg)} {numFmt(cx)} {numFmt(cy)})'
+            return (
+                f'rotate({numberFormatter(self.angleDeg)} '
+                f'{numberFormatter(cx)} {numberFormatter(cy)})'
+            )
 
     def toAffine2(self) -> Affine2:
         if self.center is None:
@@ -440,7 +443,7 @@ class TransformRotate(TransformBase):
                 .compose(Affine2.translate(-self.center)))
 
     @staticmethod
-    def fromAffine2(affine: Affine2LikeType, *,
+    def fromAffine2(affine: Affine2LikeType, /, *,
             tol: float = 1e-9, scale: float = 1.0) -> TransformRotate:
         '''
         If the rotation angle is near zero and the origin is nonzero, the center
@@ -482,7 +485,7 @@ class TransformRotate(TransformBase):
         else:
             return TransformRotate(-self.angleDeg,self.center)
 
-    def compose(self, other: TransformBase, *,
+    def compose(self, other: TransformBase, /, *,
             tol: float = 1e-9, scale: float = 1.0) -> TransformBase:
         '''
         Tolerance is used to check if the rotation is close enough to identity
@@ -630,17 +633,17 @@ class TransformScale(TransformBase):
             raise TypeError(f'invalid types for TransformScale init: '
                 f'({type(sx).__name__},{type(sy).__name__})')
 
-    def toSvgString(self, *, numFmt: _NumFmtT = _DEFAULT_NUM_FMT) -> str:
+    def toSvgString(self, *, numberFormatter: _NumberFormatterT = _DEFAULT_NUM_FMT) -> str:
         if self.sy is None:
-            return f'scale({numFmt(self.sx)})'
+            return f'scale({numberFormatter(self.sx)})'
         else:
-            return f'scale({numFmt(self.sx)} {numFmt(self.sy)})'
+            return f'scale({numberFormatter(self.sx)} {numberFormatter(self.sy)})'
 
     def toAffine2(self) -> Affine2:
         return Affine2.scale(self.sx) if self.sy is None else Affine2.scale(self.sx,self.sy)
 
     @staticmethod
-    def fromAffine2(affine: Affine2LikeType, *,
+    def fromAffine2(affine: Affine2LikeType, /, *,
             tol: float = 1e-9, scale: float = 1.0) -> TransformScale:
         _argAffineThrow(affine)
         tol,scale = _argTolAndScaleThrow(tol,scale)
@@ -685,7 +688,7 @@ class TransformScale(TransformBase):
         else:
             return TransformScale(1.0/self.sx, 1.0/self.sy)
 
-    def compose(self, other: TransformBase, *,
+    def compose(self, other: TransformBase, /, *,
             tol: float = 1e-9, scale: float = 1.0) -> TransformBase:
         '''
         Tolerance is used to determine if the scale is close enough to uniform
@@ -737,8 +740,8 @@ class TransformSkewX(TransformBase):
         '''
         object.__setattr__(self,'angleDeg',_argFloatThrow(angleDeg))
 
-    def toSvgString(self, *, numFmt: _NumFmtT = _DEFAULT_NUM_FMT) -> str:
-        return f'skewX({numFmt(self.angleDeg)})'
+    def toSvgString(self, *, numberFormatter: _NumberFormatterT = _DEFAULT_NUM_FMT) -> str:
+        return f'skewX({numberFormatter(self.angleDeg)})'
 
     def toAffine2(self) -> Affine2:
         t = math.tan(math.radians(self.angleDeg))
@@ -747,7 +750,7 @@ class TransformSkewX(TransformBase):
         return Affine2(yAxis=Vec2(t,1.0))
 
     @staticmethod
-    def fromAffine2(affine: Affine2LikeType, *,
+    def fromAffine2(affine: Affine2LikeType, /, *,
             tol: float = 1e-9, scale: float = 1.0) -> TransformSkewX:
         _argAffineThrow(affine)
         tol,scale = _argTolAndScaleThrow(tol,scale)
@@ -764,7 +767,7 @@ class TransformSkewX(TransformBase):
     def inverse(self) -> TransformSkewX:
         return TransformSkewX(-self.angleDeg)
 
-    def compose(self, other: TransformBase, *,
+    def compose(self, other: TransformBase, /, *,
             tol: float = 1e-9, scale: float = 1.0) -> TransformBase:
         '''
         Two TransformSkewX compose to another TransformSkewX.
@@ -794,8 +797,8 @@ class TransformSkewY(TransformBase):
         '''
         object.__setattr__(self,'angleDeg',_argFloatThrow(angleDeg))
 
-    def toSvgString(self, *, numFmt: _NumFmtT = _DEFAULT_NUM_FMT) -> str:
-        return f'skewY({numFmt(self.angleDeg)})'
+    def toSvgString(self, *, numberFormatter: _NumberFormatterT = _DEFAULT_NUM_FMT) -> str:
+        return f'skewY({numberFormatter(self.angleDeg)})'
 
     def toAffine2(self) -> Affine2:
         t = math.tan(math.radians(self.angleDeg))
@@ -804,7 +807,7 @@ class TransformSkewY(TransformBase):
         return Affine2(xAxis=Vec2(1.0,t))
 
     @staticmethod
-    def fromAffine2(affine: Affine2LikeType, *,
+    def fromAffine2(affine: Affine2LikeType, /, *,
             tol: float = 1e-9, scale: float = 1.0) -> TransformSkewY:
         _argAffineThrow(affine)
         tol,scale = _argTolAndScaleThrow(tol,scale)
@@ -821,7 +824,7 @@ class TransformSkewY(TransformBase):
     def inverse(self) -> TransformSkewY:
         return TransformSkewY(-self.angleDeg)
 
-    def compose(self, other: TransformBase, *,
+    def compose(self, other: TransformBase, /, *,
             tol: float = 1e-9, scale: float = 1.0) -> TransformBase:
         '''
         Two TransformSkewY compose to another TransformSkewY.
@@ -866,17 +869,21 @@ class TransformMatrix(TransformBase):
         '''
         return TransformMatrix(Affine2(Vec2(a,b),Vec2(c,d),Vec2(e,f)))
 
-    def toSvgString(self, *, numFmt: _NumFmtT = _DEFAULT_NUM_FMT) -> str:
+    def toSvgString(self, *, numberFormatter: _NumberFormatterT = _DEFAULT_NUM_FMT) -> str:
         a,b = self.affine.xAxis
         c,d = self.affine.yAxis
         e,f = self.affine.origin
-        return (f'matrix({numFmt(a)} {numFmt(b)} {numFmt(c)} {numFmt(d)} {numFmt(e)} {numFmt(f)})')
+        return (
+            f'matrix({numberFormatter(a)} {numberFormatter(b)} '
+            f'{numberFormatter(c)} {numberFormatter(d)} '
+            f'{numberFormatter(e)} {numberFormatter(f)})'
+        )
 
     def toAffine2(self) -> Affine2:
         return self.affine
 
     @staticmethod
-    def fromAffine2(affine: Affine2LikeType, *,
+    def fromAffine2(affine: Affine2LikeType, /, *,
             tol: float = 1e-9, scale: float = 1.0) -> TransformMatrix:
         '''
         Since TransformMatrix can handle any affine transformation, this does
@@ -889,7 +896,7 @@ class TransformMatrix(TransformBase):
     def inverse(self) -> TransformMatrix:
         return TransformMatrix(self.affine.inverse())
 
-    def compose(self, other: TransformBase, *,
+    def compose(self, other: TransformBase, /, *,
             tol: float = 1e-9, scale: float = 1.0) -> TransformBase:
         tol,scale = _argTolAndScaleThrow(tol,scale) # unused
         return TransformMatrix(self.affine.compose(other.toAffine2()))

@@ -17,7 +17,7 @@ class _UnsetType:
     __slots__ = ()
 _UNSET = _UnsetType()
 
-def _argFloatThrow(num: float) -> float:
+def _argFloatThrow(num: float, /) -> float:
     '''
     Return num converted to float.
     Raises TypeError if num is not an int or float.
@@ -60,7 +60,7 @@ def _argTolAndScaleThrow(tol: float, scale: float, /) -> tuple[float,float]:
         raise ValueError(f'scale must be finite and >= 0, scale = {scale!r}')
     return (tol,scale)
 
-def formatNumber(num: float, precision: int|None = None, removeTrailingZeroes: bool = False) -> str:
+def formatNumber(num: float, *, precision: int|None = None, removeTrailingZeroes: bool = False) -> str:
     '''
     Format a number for SVG output.
 
@@ -103,30 +103,30 @@ def formatNumber(num: float, precision: int|None = None, removeTrailingZeroes: b
 
     return result
 
-def numberFormatter(precision: int|None = None, removeTrailingZeroes: bool = False) \
+def numberFormatter(*, precision: int|None = None, removeTrailingZeroes: bool = False) \
         -> Callable[[float],str]:
     '''
     Return a function that formats a number using formatNumber with chosen precision and
     removeTrailingZeroes setting.
     '''
     # first test that the precision and trailing zeroes option are valid
-    formatNumber(0.0,precision,removeTrailingZeroes)
+    formatNumber(0.0,precision=precision,removeTrailingZeroes=removeTrailingZeroes)
     # then make a function to return
     def formatter(n: float):
-        return formatNumber(n,precision,removeTrailingZeroes)
+        return formatNumber(n,precision=precision,removeTrailingZeroes=removeTrailingZeroes)
     # setting a name can help with debugging
     formatter.__name__ = (f'numberFormatter(precision={precision!r},'
         f'removeTrailingZeroes={removeTrailingZeroes!r})')
     return formatter
 
-def sincosRad(angleRad: float) -> tuple[float,float]:
+def sincosRad(angleRad: float, /) -> tuple[float,float]:
     '''
     Simultaneously compute sine and cosine. Angle is in radians.
     '''
     angleRad = _argFloatThrow(angleRad)
     return (math.sin(angleRad),math.cos(angleRad))
 
-def sincosDeg(angleDeg: float) -> tuple[float,float]:
+def sincosDeg(angleDeg: float, /) -> tuple[float,float]:
     '''
     Simultaneously compute sine and cosine. Angle is in degrees.
     '''

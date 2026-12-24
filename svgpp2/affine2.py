@@ -266,7 +266,7 @@ class Affine2:
         yAxis = self.yAxis / my
         return abs(xAxis@yAxis) <= tol
 
-    def compose(self, other: Affine2LikeType) -> Affine2:
+    def compose(self, other: Affine2LikeType, /) -> Affine2:
         '''
         Compose 2 affine transformations. This is in math/matrix order, so
         other is applied before self when used to transform a point.

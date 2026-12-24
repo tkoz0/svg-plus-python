@@ -39,7 +39,7 @@ __all__ = [
 # Vec2 and related types that express its quantities.
 Vec2LikeType = Union['Vec2',tuple,list]
 
-def _argVec2Throw(arg: Vec2LikeType) -> Vec2:
+def _argVec2Throw(arg: Vec2LikeType, /) -> Vec2:
     '''
     Wrapper for function arguments that should be Vec2.
     Raises TypeError if not convertible to Vec2 (not Vec2/tuple/list).
@@ -52,7 +52,7 @@ def _argVec2Throw(arg: Vec2LikeType) -> Vec2:
     else:
         raise TypeError(f'type not convertible to Vec2: {type(arg).__name__}')
 
-def _returnVec2Throw(x: float, y: float) -> Vec2:
+def _returnVec2Throw(x: float, y: float, /) -> Vec2:
     '''
     Wrapper for returning a Vec2 after calculating a result.
     Raises OverflowError if construction fails (nan or inf present).
@@ -282,7 +282,7 @@ class Vec2:
         '''
         return self
 
-    def withX(self, x: float) -> Vec2:
+    def withX(self, x: float, /) -> Vec2:
         '''
         Return a new Vec2 by changing the x coordinate.
 
@@ -291,7 +291,7 @@ class Vec2:
         '''
         return Vec2(_argFloatThrow(x), self.y)
 
-    def withY(self, y: float) -> Vec2:
+    def withY(self, y: float, /) -> Vec2:
         '''
         Return a new Vec2 by changing the y coordinate.
 
@@ -440,7 +440,7 @@ class Vec2:
         return result
 
     @staticmethod
-    def dot(left: Vec2LikeType, right: Vec2LikeType) -> float:
+    def dot(left: Vec2LikeType, right: Vec2LikeType, /) -> float:
         '''
         Dot product of 2 vectors. Alternative to the `@` operator.
 
@@ -516,7 +516,7 @@ class Vec2:
         return self / abs(self)
 
     @staticmethod
-    def cross(left: Vec2LikeType, right: Vec2LikeType) -> float:
+    def cross(left: Vec2LikeType, right: Vec2LikeType, /) -> float:
         '''
         Cross product (a scalar for 2D vectors).
         This value is the z coordinate when thinking of Vec2 in the x-y plane.
@@ -551,7 +551,7 @@ class Vec2:
         return abs(left-right)
 
     @staticmethod
-    def lerp(left: Vec2LikeType, right: Vec2LikeType, t: float) -> Vec2:
+    def lerp(left: Vec2LikeType, right: Vec2LikeType, /, t: float) -> Vec2:
         '''
         Linear interpolation of 2 vectors.
         Generally we would use `t` in [0,1] but it is not restricted to that.
@@ -571,7 +571,7 @@ class Vec2:
         return _returnVec2Throw(lerpX,lerpY)
 
     @staticmethod
-    def midpoint(left: Vec2LikeType, right: Vec2LikeType) -> Vec2:
+    def midpoint(left: Vec2LikeType, right: Vec2LikeType, /) -> Vec2:
         '''
         Midpoint of 2 vectors.
 
@@ -772,7 +772,7 @@ class Vec2:
         return (v.y,v.x,mag)
 
     @staticmethod
-    def angleBetweenRad(left: Vec2LikeType, right: Vec2LikeType) -> float:
+    def angleBetweenRad(left: Vec2LikeType, right: Vec2LikeType, /) -> float:
         '''
         Angle between 2 vectors in radians from 0 to pi.
 
@@ -797,7 +797,7 @@ class Vec2:
         return math.atan2(abs(Vec2.cross(left,right)), left@right)
 
     @staticmethod
-    def angleBetweenDeg(left: Vec2LikeType, right: Vec2LikeType) -> float:
+    def angleBetweenDeg(left: Vec2LikeType, right: Vec2LikeType, /) -> float:
         '''
         Angle between 2 vectors in degrees from 0 to 180.
 
@@ -892,7 +892,7 @@ class Vec2:
         return 2.0*self.projectOnto(axis) - self
 
     @staticmethod
-    def areNearlyEqual(left: Vec2LikeType, right: Vec2LikeType, *,
+    def areNearlyEqual(left: Vec2LikeType, right: Vec2LikeType, /, *,
             relTol: float = 1e-9, absTol: float = 0.0) -> bool:
         '''
         Check if 2 vectors are almost equal with provided tolerances.
@@ -915,7 +915,8 @@ class Vec2:
         return dist <= scale*relTol
 
     @staticmethod
-    def areNearlyParallel(left: Vec2LikeType, right: Vec2LikeType, *, tol: float = 1e-9) -> bool:
+    def areNearlyParallel(left: Vec2LikeType, right: Vec2LikeType, /, *,
+            tol: float = 1e-9) -> bool:
         '''
         Check if 2 vectors are parallel up to a given tolerance.
         Note that this includes opposite direction (anti parallel) vectors.
@@ -941,7 +942,8 @@ class Vec2:
         return abs(Vec2.cross(left,right)) <= tol
 
     @staticmethod
-    def areNearlyOrthogonal(left: Vec2LikeType, right: Vec2LikeType, *, tol: float = 1e-9) -> bool:
+    def areNearlyOrthogonal(left: Vec2LikeType, right: Vec2LikeType, /, *,
+            tol: float = 1e-9) -> bool:
         '''
         Check if 2 vectors are orthogonal up to a given tolerance.
         If either vector is zero, False is returned.
