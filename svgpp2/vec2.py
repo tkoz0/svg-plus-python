@@ -26,10 +26,10 @@ Possible ideas for later:
 - Mat3x3 for 3D calculations or rotations if need arises
 '''
 
-from .helpers import sincosRad, _checkTol
+from .helpers import sincosRad, _argFloatThrow, _UnsetType, _UNSET, _argTolThrow
 
 import math
-from typing import Iterator,Union
+from typing import Iterator, Union
 
 __all__ = [
     'Vec2',
@@ -38,21 +38,6 @@ __all__ = [
 
 # Vec2 and related types that express its quantities.
 Vec2LikeType = Union['Vec2',tuple,list]
-
-def _argFloatThrow(num: float) -> float:
-    '''
-    Wrapper for functions arguments that should be a float.
-    Do not use for tolerances. Use _checkTol for that.
-    Raises TypeError if num is not an int or float.
-    Raises ValueError if num is infinity or nan.
-    Raises OverflowError if too large to convert to float.
-    '''
-    if isinstance(num,bool) or not isinstance(num,(int,float)):
-        raise TypeError(f'expected a number (int or float), not {type(num).__name__}')
-    result = float(num)
-    if not math.isfinite(result):
-        raise ValueError(f'float value is not finite: {result!r}')
-    return result
 
 def _argVec2Throw(arg: Vec2LikeType) -> Vec2:
     '''
@@ -76,11 +61,6 @@ def _returnVec2Throw(x: float, y: float) -> Vec2:
         raise OverflowError(f'calculation resulted in non finite float value: x={x!r}, y={y!r}')
     else:
         return Vec2(x,y)
-
-# sentinel value for no argument provided
-class _UnsetType:
-    __slots__ = ()
-_UNSET = _UnsetType()
 
 class Vec2:
     '''
@@ -266,7 +246,7 @@ class Vec2:
         Raises TypeError if index is not an int.
         Raises IndexError if index is out of range.
         '''
-        if isinstance(index,bool) or  not isinstance(index,int):
+        if isinstance(index,bool) or not isinstance(index,int):
             raise TypeError(f'index must be int, not {type(index).__name__}')
         if index == 0:
             return self.x
@@ -384,8 +364,6 @@ class Vec2:
             k = _argFloatThrow(other)
         except TypeError:
             return NotImplemented
-        if not math.isfinite(k):
-            raise OverflowError(f'Vec2 multiplication scalar must be finite, not {k!r}')
         return _returnVec2Throw(self.x*k, self.y*k)
 
     def __rmul__(self, other) -> Vec2:
@@ -400,8 +378,6 @@ class Vec2:
             k = _argFloatThrow(other)
         except TypeError:
             return NotImplemented
-        if not math.isfinite(k):
-            raise OverflowError(f'Vec2 multiplication scalar must be finite, not {k!r}')
         return _returnVec2Throw(k*self.x, k*self.y)
 
     def __truediv__(self, other) -> Vec2:
@@ -410,7 +386,7 @@ class Vec2:
 
         Raises TypeError if divisor is not int or float.
         Raises ZeroDivisionError if divisor is zero.
-        Raises OverflowError if divisor is infinity or nan or if calculation
+        Raises ValueError if divisor is infinity or nan or if calculation
         results in a non finite value.
         '''
         try:
@@ -466,7 +442,7 @@ class Vec2:
     @staticmethod
     def dot(left: Vec2LikeType, right: Vec2LikeType) -> float:
         '''
-        Dot product of 2 vectors. Alternative to the `@` operator.=
+        Dot product of 2 vectors. Alternative to the `@` operator.
 
         Raises TypeError or ValueError if args cannot be converted to Vec2.
         Raises ValueError if args are tuple/list with inf/nan or bad length.
@@ -929,8 +905,8 @@ class Vec2:
         '''
         left = _argVec2Throw(left)
         right = _argVec2Throw(right)
-        relTol = _checkTol(relTol)
-        absTol = _checkTol(absTol)
+        relTol = _argTolThrow(relTol)
+        absTol = _argTolThrow(absTol)
         # note: can overflow in unsupported pathological cases, which is fine
         dist = Vec2.distance(left,right)
         if dist <= absTol:
@@ -956,7 +932,7 @@ class Vec2:
         '''
         left = _argVec2Throw(left)
         right = _argVec2Throw(right)
-        tol = _checkTol(tol)
+        tol = _argTolThrow(tol)
         if left.isZero() or right.isZero():
             return False
         # note: can overflow in unsupported pathological cases, which is fine
@@ -981,7 +957,7 @@ class Vec2:
         '''
         left = _argVec2Throw(left)
         right = _argVec2Throw(right)
-        tol = _checkTol(tol)
+        tol = _argTolThrow(tol)
         if left.isZero() or right.isZero():
             return False
         # note: can overflow in unsupported pathological cases, which is fine

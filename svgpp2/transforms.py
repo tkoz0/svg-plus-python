@@ -8,7 +8,14 @@ Design notes:
 '''
 
 from .affine2 import Affine2, Affine2LikeType
-from .helpers import numberFormatter, sincosDeg, _checkTolAndScale, _checkFloat
+from .helpers import (
+    numberFormatter,
+    sincosDeg,
+    _argTolAndScaleThrow,
+    _argFloatThrow,
+    _UnsetType,
+    _UNSET
+)
 from .vec2 import Vec2, Vec2LikeType
 
 from abc import ABC, abstractmethod
@@ -25,18 +32,13 @@ __all__ = [
     'TransformMatrix'
 ]
 
-# sentinel value for no argument provided
-class _UnsetType:
-    __slots__ = ()
-_UNSET = _UnsetType()
-
 # Note: in SVG transform strings, the transformations are applied right to left.
 # For example, "scale(5) rotate(10)" does the rotation first then the scale.
 # This matches math/matrix order and nesting the transforms in the tree.
 
 _DEFAULT_NUM_FMT = numberFormatter()
 
-def _checkAffine(affine: Affine2LikeType, /):
+def _argAffineThrow(affine: Affine2LikeType, /):
     '''
     Ensure a parameter is an affine like type for the fromAffine2 functions.
     '''
@@ -193,7 +195,7 @@ class TransformBase(ABC):
         dependent quantities do not work robustly. In these cases, scale
         can be adjusted to give these quantities a reasonable check.
         '''
-        tol,scale = _checkTolAndScale(tol,scale)
+        tol,scale = _argTolAndScaleThrow(tol,scale)
         affine = self.toAffine2()
         return (Vec2.areNearlyEqual(affine.origin,Vec2(0,0),relTol=0.0,absTol=tol*scale)
             and Vec2.areNearlyEqual(affine.xAxis,Vec2(1,0),relTol=0.0,absTol=tol)
@@ -263,10 +265,11 @@ class TransformBase(ABC):
     def __reduce__(self):
         '''
         How to reconstruct object, usually for pickle.
+        If a subclass does not follow the pattern where its __slots__ order
+        matches its arguments, this needs to be overridden.
+        Additionally, if the subclass stores values in its attributes that the
+        constructor would reject, this needs to be overridden.
         '''
-        # All subclasses follow this pattern where the constructor arguments
-        # are ordered the same as the slots. If this changes or a new subclass
-        # does not follow the pattern, override __reduce__.
         return (type(self), tuple(getattr(self,slot) for slot in type(self).__slots__))
 
     @staticmethod
@@ -275,7 +278,7 @@ class TransformBase(ABC):
         '''
         Compare 2 transformations for near equality.
         '''
-        tol,scale = _checkTolAndScale(tol,scale)
+        tol,scale = _argTolAndScaleThrow(tol,scale)
         leftAffine = left.toAffine2()
         rightAffine = right.toAffine2()
         return (
@@ -326,8 +329,8 @@ class TransformTranslate(TransformBase):
     @staticmethod
     def fromAffine2(affine: Affine2LikeType, *,
             tol: float = 1e-9, scale: float = 1.0) -> TransformTranslate:
-        _checkAffine(affine)
-        tol,scale = _checkTolAndScale(tol,scale)
+        _argAffineThrow(affine)
+        tol,scale = _argTolAndScaleThrow(tol,scale)
         affine = Affine2(affine)
         if (not Vec2.areNearlyEqual(affine.xAxis,Vec2(1,0),relTol=0.0,absTol=tol)
             or not Vec2.areNearlyEqual(affine.yAxis,Vec2(0,1),relTol=0.0,absTol=tol)):
@@ -344,7 +347,7 @@ class TransformTranslate(TransformBase):
         to ignore it. Scale is used to determine when a point is close enough
         to the origin to be considered zero.
         '''
-        tol,scale = _checkTolAndScale(tol,scale)
+        tol,scale = _argTolAndScaleThrow(tol,scale)
         if isinstance(other,TransformTranslate):
             return TransformTranslate(self.offset + other.offset)
         elif isinstance(other,TransformRotate):
@@ -401,9 +404,7 @@ class TransformRotate(TransformBase):
         If a center is provided, it is included with the serialization,
         otherwise only the rotation angle is included.
         '''
-        if not math.isfinite(angleDeg):
-            raise ValueError(f'angle must be finite, not {angleDeg!r}')
-        object.__setattr__(self,'angleDeg',float(angleDeg))
+        object.__setattr__(self,'angleDeg',_argFloatThrow(angleDeg))
         if cx is None or cy is None:
             raise TypeError('TransformRotate init does not accept None')
         elif isinstance(cx,bool) or isinstance(cy,bool):
@@ -446,8 +447,8 @@ class TransformRotate(TransformBase):
         cannot be uniquely determined and this will return a rotation with a
         small angle and origin center.
         '''
-        _checkAffine(affine)
-        tol,scale = _checkTolAndScale(tol,scale)
+        _argAffineThrow(affine)
+        tol,scale = _argTolAndScaleThrow(tol,scale)
         affine = Affine2(affine)
         # if R is the rotation matrix and c is the center, then applied to x:
         # x' = Rx - Rc + c, so we have the rotation matrix and need c next
@@ -488,7 +489,7 @@ class TransformRotate(TransformBase):
         to ignore it. Scale is used to determine when a point is close enough
         to the origin to be considered zero.
         '''
-        tol,scale = _checkTolAndScale(tol,scale)
+        tol,scale = _argTolAndScaleThrow(tol,scale)
         if isinstance(other,TransformRotate):
             # let self be a rotation by a(alpha) around c=(cx,cy)
             # let other be a rotation by b(beta) around d=(dx,dy)
@@ -582,6 +583,16 @@ class TransformRotate(TransformBase):
         else:
             return f'TransformRotate({self.angleDeg!r},{self.center!r})'
 
+    def __reduce__(self):
+        '''
+        Override __reduce__ because we cannot reconstruct if storing center as
+        None (not provided). In this case, we omit it.
+        '''
+        if self.center is None:
+            return (type(self),(self.angleDeg,))
+        else:
+            return (type(self),(self.angleDeg,self.center))
+
 class TransformScale(TransformBase):
     '''
     Scale transformation, for SVG.
@@ -591,10 +602,11 @@ class TransformScale(TransformBase):
     sy: float|None
     __slots__ = ('sx','sy')
 
-    def __init__(self, sx: float = 1.0, sy: float|_UnsetType = _UNSET):
+    def __init__(self, sx: float|_UnsetType = _UNSET, sy: float|_UnsetType = _UNSET):
         '''
-        Initialize a scaling. If one arg is provided, the scale is applied
-        equally in both axes. If both are provided, axis scales may differ.
+        Initialize a scaling. If one arg is provided (either sx or sy), the
+        scale is applied equally in both axes. If both are provided, axis
+        scales may differ.
         '''
         if sx is None or sy is None:
             raise TypeError('TransformScale init does not accept None')
@@ -605,15 +617,15 @@ class TransformScale(TransformBase):
             object.__setattr__(self,'sy',None)
         elif isinstance(sx,_UnsetType) and isinstance(sy,(int,float)):
             # if one is provided, use same scale
-            object.__setattr__(self,'sx',_checkFloat(sy))
+            object.__setattr__(self,'sx',_argFloatThrow(sy))
             object.__setattr__(self,'sy',None)
         elif isinstance(sx,(int,float)) and isinstance(sy,_UnsetType):
             # if one is provided, use same scale
-            object.__setattr__(self,'sx',_checkFloat(sx))
+            object.__setattr__(self,'sx',_argFloatThrow(sx))
             object.__setattr__(self,'sy',None)
         elif isinstance(sx,(int,float)) and isinstance(sy,(int,float)):
-            object.__setattr__(self,'sx',_checkFloat(sx))
-            object.__setattr__(self,'sy',_checkFloat(sy))
+            object.__setattr__(self,'sx',_argFloatThrow(sx))
+            object.__setattr__(self,'sy',_argFloatThrow(sy))
         else:
             raise TypeError(f'invalid types for TransformScale init: '
                 f'({type(sx).__name__},{type(sy).__name__})')
@@ -630,8 +642,8 @@ class TransformScale(TransformBase):
     @staticmethod
     def fromAffine2(affine: Affine2LikeType, *,
             tol: float = 1e-9, scale: float = 1.0) -> TransformScale:
-        _checkAffine(affine)
-        tol,scale = _checkTolAndScale(tol,scale)
+        _argAffineThrow(affine)
+        tol,scale = _argTolAndScaleThrow(tol,scale)
         affine = Affine2(affine)
         if not Vec2.areNearlyEqual(affine.origin,Vec2(),relTol=0.0,absTol=tol*scale):
             raise ValueError(f'Not a scale (origin is nonzero): {affine!r}')
@@ -681,7 +693,7 @@ class TransformScale(TransformBase):
 
         Two TransformScale compose to another TransformScale.
         '''
-        tol,scale = _checkTolAndScale(tol,scale) # scale unused
+        tol,scale = _argTolAndScaleThrow(tol,scale) # scale unused
         if isinstance(other,TransformScale):
             osx = other.sx
             osy = other.sx if other.sy is None else other.sy
@@ -701,6 +713,16 @@ class TransformScale(TransformBase):
         else:
             return f'TransformScale({self.sx!r},{self.sy!r})'
 
+    def __reduce__(self):
+        '''
+        Override __reduce__ because we cannot reconstruct if storing sy as None
+        (not provided). In this case, we omit it.
+        '''
+        if self.sy is None:
+            return (type(self),(self.sx,))
+        else:
+            return (type(self),(self.sx,self.sy))
+
 class TransformSkewX(TransformBase):
     '''
     X axis skew transformation, for SVG.
@@ -713,9 +735,7 @@ class TransformSkewX(TransformBase):
         '''
         Initialize an X skew. The angle is in degrees.
         '''
-        if not math.isfinite(angleDeg):
-            raise ValueError(f'angle must be finite, not {angleDeg!r}')
-        object.__setattr__(self,'angleDeg',float(angleDeg))
+        object.__setattr__(self,'angleDeg',_argFloatThrow(angleDeg))
 
     def toSvgString(self, *, numFmt: _NumFmtT = _DEFAULT_NUM_FMT) -> str:
         return f'skewX({numFmt(self.angleDeg)})'
@@ -729,8 +749,8 @@ class TransformSkewX(TransformBase):
     @staticmethod
     def fromAffine2(affine: Affine2LikeType, *,
             tol: float = 1e-9, scale: float = 1.0) -> TransformSkewX:
-        _checkAffine(affine)
-        tol,scale = _checkTolAndScale(tol,scale)
+        _argAffineThrow(affine)
+        tol,scale = _argTolAndScaleThrow(tol,scale)
         affine = Affine2(affine)
         if not Vec2.areNearlyEqual(affine.origin,Vec2(),relTol=0.0,absTol=tol*scale):
             raise ValueError(f'Not a skewX (origin is nonzero): {affine!r}')
@@ -749,7 +769,7 @@ class TransformSkewX(TransformBase):
         '''
         Two TransformSkewX compose to another TransformSkewX.
         '''
-        tol,scale = _checkTolAndScale(tol,scale) # unused
+        tol,scale = _argTolAndScaleThrow(tol,scale) # unused
         if isinstance(other,TransformSkewX):
             tanSum = (math.tan(math.radians(self.angleDeg))
                 + math.tan(math.radians(other.angleDeg)))
@@ -772,9 +792,7 @@ class TransformSkewY(TransformBase):
         '''
         Initialize a Y skew. The angle is in degrees.
         '''
-        if not math.isfinite(angleDeg):
-            raise ValueError(f'angle must be finite, not {angleDeg!r}')
-        object.__setattr__(self,'angleDeg',float(angleDeg))
+        object.__setattr__(self,'angleDeg',_argFloatThrow(angleDeg))
 
     def toSvgString(self, *, numFmt: _NumFmtT = _DEFAULT_NUM_FMT) -> str:
         return f'skewY({numFmt(self.angleDeg)})'
@@ -788,8 +806,8 @@ class TransformSkewY(TransformBase):
     @staticmethod
     def fromAffine2(affine: Affine2LikeType, *,
             tol: float = 1e-9, scale: float = 1.0) -> TransformSkewY:
-        _checkAffine(affine)
-        tol,scale = _checkTolAndScale(tol,scale)
+        _argAffineThrow(affine)
+        tol,scale = _argTolAndScaleThrow(tol,scale)
         affine = Affine2(affine)
         if not Vec2.areNearlyEqual(affine.origin,Vec2(),relTol=0.0,absTol=tol*scale):
             raise ValueError(f'Not a skewY (origin is nonzero): {affine!r}')
@@ -808,7 +826,7 @@ class TransformSkewY(TransformBase):
         '''
         Two TransformSkewY compose to another TransformSkewY.
         '''
-        tol,scale = _checkTolAndScale(tol,scale) # unused
+        tol,scale = _argTolAndScaleThrow(tol,scale) # unused
         if isinstance(other,TransformSkewY):
             tanSum = (math.tan(math.radians(self.angleDeg))
                 + math.tan(math.radians(other.angleDeg)))
@@ -830,7 +848,7 @@ class TransformMatrix(TransformBase):
         '''
         Initialize a matrix transformation from an affine transformation.
         '''
-        _checkAffine(affine)
+        _argAffineThrow(affine)
         object.__setattr__(self,'affine',Affine2(affine))
 
     @staticmethod
@@ -864,8 +882,8 @@ class TransformMatrix(TransformBase):
         Since TransformMatrix can handle any affine transformation, this does
         not raise an exception unlike the other transformations.
         '''
-        _checkAffine(affine)
-        tol,scale = _checkTolAndScale(tol,scale) # although they are not used
+        _argAffineThrow(affine)
+        tol,scale = _argTolAndScaleThrow(tol,scale) # although they are not used
         return TransformMatrix(affine)
 
     def inverse(self) -> TransformMatrix:
@@ -873,7 +891,7 @@ class TransformMatrix(TransformBase):
 
     def compose(self, other: TransformBase, *,
             tol: float = 1e-9, scale: float = 1.0) -> TransformBase:
-        tol,scale = _checkTolAndScale(tol,scale) # unused
+        tol,scale = _argTolAndScaleThrow(tol,scale) # unused
         return TransformMatrix(self.affine.compose(other.toAffine2()))
 
     def __repr__(self) -> str:

@@ -12,7 +12,12 @@ __all__ = [
     'sincosDeg'
 ]
 
-def _checkFloat(num: float) -> float:
+# sentinel value for no argument provided
+class _UnsetType:
+    __slots__ = ()
+_UNSET = _UnsetType()
+
+def _argFloatThrow(num: float) -> float:
     '''
     Return num converted to float.
     Raises TypeError if num is not an int or float.
@@ -25,7 +30,7 @@ def _checkFloat(num: float) -> float:
         raise ValueError(f'expected a finite number, not {num!r}')
     return num
 
-def _checkTol(tol: float, /) -> float:
+def _argTolThrow(tol: float, /) -> float:
     '''
     Return the tolerance converted to float.
     Raises TypeError if not a number convertible to float.
@@ -38,7 +43,7 @@ def _checkTol(tol: float, /) -> float:
         raise ValueError(f'tol must be finite and >= 0, tol = {tol!r}')
     return tol
 
-def _checkTolAndScale(tol: float, scale: float, /) -> tuple[float,float]:
+def _argTolAndScaleThrow(tol: float, scale: float, /) -> tuple[float,float]:
     '''
     Checks that tolerance and scale are >= 0.
     Return both tolerance and scale converted to float.
@@ -69,14 +74,12 @@ def formatNumber(num: float, precision: int|None = None, removeTrailingZeroes: b
     this library tries to be robust for such scales, SVG diagram scales should
     prefer familiar numbers like 1-100.
     '''
-    # validate input num
-    if isinstance(num,bool) or not isinstance(num,(int,float)):
-        raise TypeError(f'num should be a number (int or float), not {type(num).__name__}')
-    num = float(num)
-    if not math.isfinite(num):
-        raise ValueError(f'invalid number for SVG: {num}')
+    # validate inputs
+    num = _argFloatThrow(num)
     if num == 0.0:
         num = 0.0 # avoid -0.0
+    if not isinstance(removeTrailingZeroes,bool):
+        raise TypeError(f'removeTrailingZeroes must be a bool')
 
     # convert to string
     if precision is None:
@@ -91,8 +94,6 @@ def formatNumber(num: float, precision: int|None = None, removeTrailingZeroes: b
         result = f'{num:.{precision}f}'
 
     # handle trailing zeroes
-    if not isinstance(removeTrailingZeroes,bool):
-        raise TypeError(f'removeTrailingZeroes must be a bool')
     if removeTrailingZeroes and '.' in result and 'e' not in result:
         result = result.rstrip('0').rstrip('.')
     # possible we end up with -0 depending on precision if number is negative
@@ -122,12 +123,12 @@ def sincosRad(angleRad: float) -> tuple[float,float]:
     '''
     Simultaneously compute sine and cosine. Angle is in radians.
     '''
-    angleRad = _checkFloat(angleRad)
+    angleRad = _argFloatThrow(angleRad)
     return (math.sin(angleRad),math.cos(angleRad))
 
 def sincosDeg(angleDeg: float) -> tuple[float,float]:
     '''
     Simultaneously compute sine and cosine. Angle is in degrees.
     '''
-    angleDeg = _checkFloat(angleDeg)
+    angleDeg = _argFloatThrow(angleDeg)
     return sincosRad(math.radians(angleDeg))

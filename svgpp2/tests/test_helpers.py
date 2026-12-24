@@ -3,7 +3,7 @@ Tests for helper functions.
 '''
 
 from svgpp2.helpers import formatNumber, numberFormatter, sincosRad, sincosDeg
-from svgpp2.helpers import _checkFloat, _checkTol, _checkTolAndScale
+from svgpp2.helpers import _argFloatThrow, _argTolThrow, _argTolAndScaleThrow
 
 import math
 import pytest
@@ -13,38 +13,38 @@ class TestCheckFloats:
     def testTypeError(self):
         for value in (True,False,'','0','3.6','-5.8'):
             with pytest.raises(TypeError):
-                _checkFloat(value) # type:ignore
+                _argFloatThrow(value) # type:ignore
 
     def testValueError(self):
         for value in (math.inf,-math.inf,math.nan):
             with pytest.raises(ValueError):
-                _checkFloat(value)
+                _argFloatThrow(value)
 
     def testValid(self):
         for value in (0,-5,1.1,-6.0):
-            assert _checkFloat(value) == value
+            assert _argFloatThrow(value) == value
 
     # pathological size numbers
     def testOverflowError(self):
         for value in (10**400,-10**500):
             with pytest.raises(OverflowError):
-                _checkFloat(value)
+                _argFloatThrow(value)
 
 class TestCheckTol:
 
     def testTypeError(self):
         for tol in ('a','False','True',False,True,'0.1',''):
             with pytest.raises(TypeError):
-                _checkTol(tol) # type:ignore
+                _argTolThrow(tol) # type:ignore
 
     def testValueError(self):
         for tol in (-1,-2.0,math.inf,math.nan,-math.inf,-42,-1e-6):
             with pytest.raises(ValueError):
-                _checkTol(tol)
+                _argTolThrow(tol)
 
     def testValid(self):
         for tol in (0.0,1e-300,1e-30,1e-15,1e-9,1e-6,1e-3,1.0,1e3,1e6,-0.0,0,1,1000):
-            assert _checkTol(tol) == tol
+            assert _argTolThrow(tol) == tol
 
 class TestCheckTolAndScale:
 
@@ -57,7 +57,7 @@ class TestCheckTolAndScale:
             ('','')
         ):
             with pytest.raises(TypeError):
-                _checkTolAndScale(tol,scale) # type:ignore
+                _argTolAndScaleThrow(tol,scale) # type:ignore
 
     def testValueError(self):
         for tol,scale in (
@@ -70,7 +70,7 @@ class TestCheckTolAndScale:
             (math.inf,math.inf)
         ):
             with pytest.raises(ValueError):
-                _checkTolAndScale(tol,scale)
+                _argTolAndScaleThrow(tol,scale)
 
     def testValid(self):
         for tol,scale in (
@@ -85,7 +85,7 @@ class TestCheckTolAndScale:
             (1e-12,0),
             (1,0.1)
         ):
-            assert _checkTolAndScale(tol,scale) == (tol,scale)
+            assert _argTolAndScaleThrow(tol,scale) == (tol,scale)
 
 class TestFormatNumber:
 

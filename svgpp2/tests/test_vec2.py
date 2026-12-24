@@ -79,7 +79,7 @@ class TestHelpers:
             assert _returnVec2Throw(x,y) == Vec2(x,y)
 
 class TestInit:
-    # construction
+    # __init__
 
     def testDefaultCtor(self):
         v = Vec2()
@@ -137,7 +137,7 @@ class TestInit:
         assert v1.x == 21.0
         assert v2.y == 22.0
 
-    def testCtorWrongType(self):
+    def testCtorTypeError(self):
         for s in (dict(),set(),object()):
             with pytest.raises(TypeError):
                 Vec2(s) # type:ignore
@@ -275,10 +275,10 @@ class TestImmutable:
             del v.z
 
 class TestBasics:
-    # getattr (.x,.y), bool, isZero, iter, len,
-    # hash, eq, ne,
+    # __getattr__ (.x,.y), __bool__, isZero, __iter__, __len__,
+    # __hash__, __eq__, __ne__,
     # asTuple, asList,
-    # repr, str,
+    # __repr__, __str__,
     # getitem
 
     def testAttrs(self):
@@ -509,7 +509,7 @@ class TestBasics:
                 v[i]
 
 class TestCopy:
-    # copy and deecopy
+    # __copy__, __deepcopy__, copy
 
     def testCopy(self):
         v = Vec2(5.0,4.9)
@@ -524,7 +524,7 @@ class TestCopy:
         assert copy.deepcopy(v) == v
 
 class TestPickle:
-    # reduce
+    # __reduce__
 
     def testPickleRoundTrip1(self):
         u = Vec2(1.7,3.6)
@@ -578,7 +578,7 @@ class TestWithXY:
             Vec2(-3,-2).withY(math.nan)
 
 class TestAdd:
-    # add, radd
+    # __add__, __radd__
 
     def testAddVec(self):
         assert Vec2(42,12) + Vec2(-16,-12) == Vec2(26,0)
@@ -636,7 +636,7 @@ class TestAdd:
                 v + Vec2() # type:ignore
 
 class TestSub:
-    # sub, rsub
+    # __sub__, __rsub__
 
     def testSubVec(self):
         assert Vec2(6,3) - Vec2(8,-4) == Vec2(-2,7)
@@ -694,7 +694,7 @@ class TestSub:
                 v - Vec2() # type:ignore
 
 class TestMul:
-    # mul, rmul
+    # __mul__, __rmul__
 
     def testMul(self):
         assert Vec2(5,-3) * 3 == Vec2(15,-9)
@@ -778,7 +778,7 @@ class TestMul:
                 v * Vec2() # type:ignore
 
 class TestDiv:
-    # truediv
+    # __truediv__
 
     def testDiv(self):
         assert Vec2(24,60) / 6 == Vec2(4,10)
@@ -831,7 +831,7 @@ class TestDiv:
                 Vec2() / v # type:ignore
 
 class TestDot:
-    # matmul, rmatmul, dot
+    # __matmul__, __rmatmul__, dot
 
     def testDotVec(self):
         assert Vec2(500,-399) @ Vec2() == 0
@@ -953,7 +953,7 @@ class TestDot:
                 Vec2.dot(v,v)
 
 class TestSign:
-    # neg, pos
+    # __neg__, __pos__
 
     def testNeg(self):
         assert -Vec2(10.1,11.1) == Vec2(-10.1,-11.1)
@@ -1000,7 +1000,7 @@ class TestSign:
         assert sameSign(vv.y,0.0)
 
 class TestMagnitude:
-    # abs, magnitude, magnitudeSquared
+    # __abs__, magnitude, magnitudeSquared
 
     def testMagnitude(self):
         for v,m in (

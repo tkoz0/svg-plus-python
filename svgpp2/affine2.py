@@ -6,7 +6,7 @@ Design notes:
 - strictly avoids inf/nan and robust for huge/tiny scales
 '''
 
-from .helpers import sincosRad, _checkTol
+from .helpers import sincosRad, _argFloatThrow, _UnsetType, _UNSET, _argTolThrow
 from .vec2 import Vec2, Vec2LikeType
 
 import math
@@ -19,11 +19,6 @@ __all__ = [
 
 # Affine2 and related types that express its quantities.
 Affine2LikeType = Union['Affine2',tuple,list]
-
-# sentinel value for no argument provided
-class _UnsetType:
-    __slots__ = ()
-_UNSET = _UnsetType()
 
 class Affine2:
     '''
@@ -48,7 +43,8 @@ class Affine2:
         origin: Vec2LikeType|_UnsetType = _UNSET
     ):
         '''
-        Construction supported from 3 Vec2 or tuple/list of length 2.
+        Construction supported from either 3 vectors (each a Vec2 or tuple/list
+        of length 2) or a single tuple/list of length 6 for all parameters.
         Alternatively, the first arg (xAxis) may be another Affine2 or a
         tuple/list of 6 floats. If given a tuple/list (a,b,c,d,e,f) then it
         constructs with xAxis=Vec2(a,b), yAxis=Vec2(c,d), origin=Vec2(e,f).
@@ -206,7 +202,7 @@ class Affine2:
         True if the linear part is singular within a tolerance.
         The tolerance is applied to the directions of the xAxis and yAxis.
         '''
-        tol = _checkTol(tol)
+        tol = _argTolThrow(tol)
         # note: possible that magnitude will throw in pathological cases
         mx = self.xAxis.magnitude()
         my = self.yAxis.magnitude()
@@ -254,9 +250,8 @@ class Affine2:
         True if the transformation is a translation and uniform scale, no skew.
         This allows transformations that reflect the x/y orientation.
         Returns False for singular and zero scale transformations.
-        Checks if transformation is singular with isSingular(tol).
         '''
-        tol = _checkTol(tol)
+        tol = _argTolThrow(tol)
         # note: possible that magnitude will throw in pathological cases
         mx = self.xAxis.magnitude()
         my = self.yAxis.magnitude()
@@ -302,7 +297,8 @@ class Affine2:
         return Affine2()
 
     @staticmethod
-    def fromBasis(xAxis: Vec2LikeType, yAxis: Vec2LikeType, origin: Vec2LikeType) -> Affine2:
+    def fromBasis(xAxis: Vec2LikeType, yAxis: Vec2LikeType,
+            origin: Vec2LikeType|_UnsetType = _UNSET) -> Affine2:
         '''
         Affine transformation from vectors. Same as constructor parameters.
         '''
@@ -338,7 +334,7 @@ class Affine2:
     def scale(sx: float|_UnsetType = _UNSET, sy: float|_UnsetType = _UNSET) -> Affine2:
         '''
         Scale axes affine transformation. No translation/skew.
-        If given one number, scales both axes equally.
+        If given one number (either sx or sy), scales both axes equally.
         '''
         if sx is None or sy is None:
             raise TypeError('Affine2.scale does not accept None')
@@ -365,8 +361,7 @@ class Affine2:
         For y-up and positive angle, this is counterclockwise.
         For y-down and positive angle, this is clockwise.
         '''
-        angleRad = float(angleRad)
-        s,c = sincosRad(angleRad)
+        s,c = sincosRad(_argFloatThrow(angleRad))
         return Affine2(Vec2(c,s),Vec2(-s,c))
 
     @staticmethod
@@ -376,32 +371,32 @@ class Affine2:
         For y-up and positive angle, this is counterclockwise.
         For y-down and positive angle, this is clockwise.
         '''
-        return Affine2.rotateRad(math.radians(angleDeg))
+        return Affine2.rotateRad(math.radians(_argFloatThrow(angleDeg)))
 
     @staticmethod
     def skewXRad(angleRad: float = 0.0) -> Affine2:
         '''
         Skew along X axis affine transformation (radians).
         '''
-        return Affine2(yAxis=Vec2(math.tan(angleRad),1.0))
+        return Affine2(yAxis=Vec2(math.tan(_argFloatThrow(angleRad)),1.0))
 
     @staticmethod
     def skewXDeg(angleDeg: float = 0.0) -> Affine2:
         '''
         Skew along X axis affine transformation (degrees).
         '''
-        return Affine2.skewXRad(math.radians(angleDeg))
+        return Affine2.skewXRad(math.radians(_argFloatThrow(angleDeg)))
 
     @staticmethod
     def skewYRad(angleRad: float = 0.0) -> Affine2:
         '''
         Skew along Y axis affine transformation (radians).
         '''
-        return Affine2(xAxis=Vec2(1.0,math.tan(angleRad)))
+        return Affine2(xAxis=Vec2(1.0,math.tan(_argFloatThrow(angleRad))))
 
     @staticmethod
     def skewYDeg(angleDeg: float = 0.0) -> Affine2:
         '''
         Skew along Y axis affine transformation (degrees).
         '''
-        return Affine2.skewYRad(math.radians(angleDeg))
+        return Affine2.skewYRad(math.radians(_argFloatThrow(angleDeg)))
