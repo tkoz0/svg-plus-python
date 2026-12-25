@@ -11,8 +11,7 @@ from svgpp2.transforms import (
     TransformSkewY,
     TransformMatrix
 )
-from svgpp2.affine2 import Affine2
-from svgpp2.vec2 import Vec2
+from svgpp2 import Vec2, Affine2
 
 import copy
 import math
