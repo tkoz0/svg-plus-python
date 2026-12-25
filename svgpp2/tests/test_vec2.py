@@ -2,7 +2,7 @@
 Tests for Vec2.
 '''
 
-from .helpers import _testNumNear, _testNumClose
+from .helpers import _assertNumNear, _assertNumClose
 
 from svgpp2.vec2 import (
     Vec2,
@@ -32,16 +32,16 @@ def _testVecNear(calc: Vec2, expected: Vec2, tol = 1e-15):
     Check that Vec2 components are near to what tests should expect.
     Uses math.isclose with provided tolerance for relative and absolute.
     '''
-    _testNumNear(calc.x,expected.x,tol)
-    _testNumNear(calc.y,expected.y,tol)
+    _assertNumNear(calc.x,expected.x,tol=tol)
+    _assertNumNear(calc.y,expected.y,tol=tol)
 
 def _testVecClose(calc: Vec2, expected: Vec2, relTol = 1e-15, absTol = 0.0):
     '''
     Check that Vec2 components are close to what tests should expect.
     Uses math.isclose with provided relative and absolute tolerance.
     '''
-    _testNumClose(calc.x,expected.x,relTol,absTol)
-    _testNumClose(calc.y,expected.y,relTol,absTol)
+    _assertNumClose(calc.x,expected.x,relTol=relTol,absTol=absTol)
+    _assertNumClose(calc.y,expected.y,relTol=relTol,absTol=absTol)
 
 class TestHelpers:
     # _argFloatThrow, _argVec2Throw, _returnVec2Throw
@@ -837,25 +837,25 @@ class TestDot:
         assert Vec2(500,-399) @ Vec2() == 0
         assert Vec2(-3,5) @ Vec2(4,5) == 13
         assert Vec2(6,0) @ Vec2(-2,0) == -12
-        _testNumNear(Vec2(1.4,0.3)@Vec2(-1.1,4.0),-0.34)
-        _testNumNear(Vec2(-2.9,-1.7)@Vec2(3.0,-2.0),-5.3)
-        _testNumNear(Vec2(5.3,5.1)@Vec2(1.1,-1.1),0.22)
+        _assertNumNear(Vec2(1.4,0.3)@Vec2(-1.1,4.0),-0.34)
+        _assertNumNear(Vec2(-2.9,-1.7)@Vec2(3.0,-2.0),-5.3)
+        _assertNumNear(Vec2(5.3,5.1)@Vec2(1.1,-1.1),0.22)
 
     def testDotHuge(self):
-        _testNumNear(Vec2(1.9e125,-2e180)@Vec2(2e75,1.5e20),8e199)
-        _testNumNear(Vec2(-4e116,2.0)@Vec2(2.5e121,2e238),3e238)
+        _assertNumNear(Vec2(1.9e125,-2e180)@Vec2(2e75,1.5e20),8e199)
+        _assertNumNear(Vec2(-4e116,2.0)@Vec2(2.5e121,2e238),3e238)
 
     def testDotTiny(self):
-        _testNumClose(Vec2(1.7e-80,1.5e-55)@Vec2(1.7e-30,-1.5e-55),6.4e-111)
-        _testNumClose(Vec2(5e-220,-3e-150)@Vec2(6e-80,-4e-150),4.2e-299)
+        _assertNumClose(Vec2(1.7e-80,1.5e-55)@Vec2(1.7e-30,-1.5e-55),6.4e-111)
+        _assertNumClose(Vec2(5e-220,-3e-150)@Vec2(6e-80,-4e-150),4.2e-299)
 
     def testDotSeq(self):
         assert Vec2(15,-1) @ (-2,-4) == -26
         assert Vec2(-16,-20) @ [-5,4] == 0
-        _testNumNear(Vec2(0.6,0.8)@Vec2(-0.8,-0.6), -0.96)
-        _testNumNear(Vec2(8.143,-1.448)@Vec2(-1.448,-8.143), 0)
-        _testNumNear(Vec2(4.1,0.3)@(0.5,-2.0), 1.45)
-        _testNumNear(Vec2(-0.71,-0.41)@[2.0,2.0], -2.24)
+        _assertNumNear(Vec2(0.6,0.8)@Vec2(-0.8,-0.6), -0.96)
+        _assertNumNear(Vec2(8.143,-1.448)@Vec2(-1.448,-8.143), 0)
+        _assertNumNear(Vec2(4.1,0.3)@(0.5,-2.0), 1.45)
+        _assertNumNear(Vec2(-0.71,-0.41)@[2.0,2.0], -2.24)
 
     def testDotPolar(self):
         for r1,t1,r2,t2 in (
@@ -867,7 +867,7 @@ class TestDot:
             # standard formula, not stable near parallel
             dot1 = Vec2.fromPolarDeg(r1,t1) @ Vec2.fromPolarDeg(r2,t2)
             dot2 = r1 * r2 * math.cos(math.radians(t1-t2))
-            _testNumNear(dot1,dot2)
+            _assertNumNear(dot1,dot2)
 
     def testDotZero(self):
         assert Vec2() @ Vec2(1.8,3.4) == 0
@@ -877,14 +877,14 @@ class TestDot:
     def testDotParallel(self):
         assert Vec2(5,9) @ Vec2(10,18) == 212
         assert Vec2(-36,-42) @ Vec2(6,7) == -510
-        _testNumNear(Vec2(1.2,-1.6)@Vec2(3,-4),10)
-        _testNumNear(Vec2(-1.2,1.6)@Vec2(3,-4),-10)
+        _assertNumNear(Vec2(1.2,-1.6)@Vec2(3,-4),10)
+        _assertNumNear(Vec2(-1.2,1.6)@Vec2(3,-4),-10)
 
     def testDotOrthogonal(self):
         assert Vec2(14,25) @ Vec2(-25,14) == 0
         assert Vec2(10,10) @ Vec2(3,-3) == 0
-        _testNumNear(Vec2(6.4,-3.2)@Vec2(0.45,0.9),0.0)
-        _testNumNear(Vec2(0.69,0.92)@Vec2(0.92/3,-0.23),0.0)
+        _assertNumNear(Vec2(6.4,-3.2)@Vec2(0.45,0.9),0.0)
+        _assertNumNear(Vec2(0.69,0.92)@Vec2(0.92/3,-0.23),0.0)
 
     def testDotFunc(self):
         assert Vec2.dot(Vec2(1,2),Vec2(3,4)) == 11
@@ -900,8 +900,8 @@ class TestDot:
     def testRDot(self):
         assert (7,-6) @ Vec2(7,8) == 1
         assert [14,5] @ Vec2(-4,10) == -6
-        _testNumNear((0.3,-0.9)@Vec2(0.6,-0.7), 0.81)
-        _testNumNear([-6.0,-5.0]@Vec2(0.5,-1.5), 4.5)
+        _assertNumNear((0.3,-0.9)@Vec2(0.6,-0.7), 0.81)
+        _assertNumNear([-6.0,-5.0]@Vec2(0.5,-1.5), 4.5)
 
     def testRDotPolar(self):
         for r1,t1,r2,t2 in (
@@ -913,8 +913,8 @@ class TestDot:
             dot1 = r1 * r2 * math.cos(math.radians(t1-t2))
             dot2 = Vec2.fromPolarDeg(r1,t1).asTuple() @ Vec2.fromPolarDeg(r2,t2)
             dot3 = Vec2.fromPolarDeg(r2,t2).asList() @ Vec2.fromPolarDeg(r1,t1)
-            _testNumNear(dot1,dot2)
-            _testNumNear(dot1,dot3)
+            _assertNumNear(dot1,dot2)
+            _assertNumNear(dot1,dot3)
 
     def testOverflowError(self):
         with pytest.raises(OverflowError):
@@ -1011,16 +1011,16 @@ class TestMagnitude:
             (Vec2(-17.0,0.0),17.0),
             (Vec2(-0.0,-12.0),12.0)
         ):
-            _testNumNear(v.magnitude(),m)
-            _testNumNear(abs(v),m)
+            _assertNumNear(v.magnitude(),m)
+            _assertNumNear(abs(v),m)
 
     def testMagnitudeHuge(self):
-        _testNumNear(Vec2(-4e100,-4e100).magnitude(),4e100*math.sqrt(2))
-        _testNumNear(abs(Vec2(-8e295,1.5e296)),1.7e296)
+        _assertNumNear(Vec2(-4e100,-4e100).magnitude(),4e100*math.sqrt(2))
+        _assertNumNear(abs(Vec2(-8e295,1.5e296)),1.7e296)
 
     def testMagnitudeTiny(self):
-        _testNumClose(Vec2(-1e-112,1e-112).magnitude(),1e-112*math.sqrt(2))
-        _testNumClose(abs(Vec2(1e-199,-2.4e-199)),2.6e-199)
+        _assertNumClose(Vec2(-1e-112,1e-112).magnitude(),1e-112*math.sqrt(2))
+        _assertNumClose(abs(Vec2(1e-199,-2.4e-199)),2.6e-199)
 
     def testMagnitudeZero(self):
         assert abs(Vec2()) == 0.0
@@ -1033,8 +1033,8 @@ class TestMagnitude:
             (16.0,180),
             (89.0,269)
         ):
-            _testNumClose(Vec2.fromPolarDeg(r,t).magnitude(),r)
-            _testNumClose(abs(Vec2.fromPolarDeg(r,t)),r)
+            _assertNumClose(Vec2.fromPolarDeg(r,t).magnitude(),r)
+            _assertNumClose(abs(Vec2.fromPolarDeg(r,t)),r)
 
     def testMagnitudeSquared(self):
         for v,mm in (
@@ -1045,14 +1045,14 @@ class TestMagnitude:
             (Vec2(7.0,0.0),49.0),
             (Vec2(0.0,-9.0),81.0)
         ):
-            _testNumNear(v.magnitudeSquared(),mm)
+            _assertNumNear(v.magnitudeSquared(),mm)
 
     def testMagnitudeSquaredHuge(self):
-        _testNumNear(Vec2(2.4e121,1.4e120).magnitudeSquared(),5.7796e242)
-        _testNumNear(Vec2(3e140,1e140).magnitudeSquared(),1e281)
+        _assertNumNear(Vec2(2.4e121,1.4e120).magnitudeSquared(),5.7796e242)
+        _assertNumNear(Vec2(3e140,1e140).magnitudeSquared(),1e281)
 
     def testMagnitudeSquaredTiny(self):
-        _testNumClose(Vec2(3e-140,4e-140).magnitudeSquared(),2.5e-279)
+        _assertNumClose(Vec2(3e-140,4e-140).magnitudeSquared(),2.5e-279)
         assert Vec2(-1.89e-163,-7.16e-165).magnitudeSquared() == 0.0
 
     def testMagnitudeSquaredZero(self):
@@ -1065,7 +1065,7 @@ class TestMagnitude:
             (42.0,-135),
             (996.0,-179)
         ):
-            _testNumClose(Vec2.fromPolarDeg(r,t).magnitudeSquared(),r*r)
+            _assertNumClose(Vec2.fromPolarDeg(r,t).magnitudeSquared(),r*r)
 
     def testOverflowError(self):
         with pytest.raises(OverflowError):
@@ -1124,17 +1124,17 @@ class TestCross:
         assert Vec2.cross(Vec2(1,2),Vec2(3,4)) == -2
         assert Vec2.cross(Vec2(-4,6),Vec2(5,-3)) == -18
         assert Vec2.cross(Vec2(8,4),Vec2(-3,-1)) == 4
-        _testNumNear(Vec2.cross(Vec2(5.5,-2.0),Vec2(2.5,-3.0)),-11.5)
-        _testNumNear(Vec2.cross(Vec2(-4.3,-2.2),Vec2(2.2,-2.0)),13.44)
-        _testNumNear(Vec2.cross(Vec2(-0.4,1.6),Vec2(1.6,-0.4)),-2.4)
+        _assertNumNear(Vec2.cross(Vec2(5.5,-2.0),Vec2(2.5,-3.0)),-11.5)
+        _assertNumNear(Vec2.cross(Vec2(-4.3,-2.2),Vec2(2.2,-2.0)),13.44)
+        _assertNumNear(Vec2.cross(Vec2(-0.4,1.6),Vec2(1.6,-0.4)),-2.4)
 
     def testCrossHuge(self):
-        _testNumNear(Vec2.cross(Vec2(1e108,1e97),Vec2(1e102,1e92)),9e199)
-        _testNumNear(Vec2.cross(Vec2(-1.5e161,5e125),Vec2(5e125,-1.5e90)),-2.5e250)
+        _assertNumNear(Vec2.cross(Vec2(1e108,1e97),Vec2(1e102,1e92)),9e199)
+        _assertNumNear(Vec2.cross(Vec2(-1.5e161,5e125),Vec2(5e125,-1.5e90)),-2.5e250)
 
     def testCrossTiny(self):
-        _testNumClose(Vec2.cross(Vec2(6.4e-180,-5e-75),Vec2(5e-226,5e-121)),5.7e-300)
-        _testNumClose(Vec2.cross(Vec2(-1.4e-152,1.2e-300),Vec2(1.2e-4,-1.4e-152)),5.2e-305)
+        _assertNumClose(Vec2.cross(Vec2(6.4e-180,-5e-75),Vec2(5e-226,5e-121)),5.7e-300)
+        _assertNumClose(Vec2.cross(Vec2(-1.4e-152,1.2e-300),Vec2(1.2e-4,-1.4e-152)),5.2e-305)
 
     def testCrossSeq(self):
         assert Vec2.cross(Vec2(8,-5),(-4,-3)) == -44
@@ -1143,10 +1143,10 @@ class TestCross:
         assert Vec2.cross([-12,-13],[-6,6]) == -150
         assert Vec2.cross((16,5),[10,5]) == 30
         assert Vec2.cross([-10,-11],(-12,-13)) == -2
-        _testNumNear(Vec2.cross(Vec2(1.5,3.5),(2.5,2.5)),-5.0)
-        _testNumNear(Vec2.cross(Vec2(1.8,-3.1),[2.0,1.4]),8.72)
-        _testNumNear(Vec2.cross((-4.2,0.75),Vec2(2.0,1.0)),-5.7)
-        _testNumNear(Vec2.cross([7.6,1.7],Vec2(1.7,-0.5)),-6.69)
+        _assertNumNear(Vec2.cross(Vec2(1.5,3.5),(2.5,2.5)),-5.0)
+        _assertNumNear(Vec2.cross(Vec2(1.8,-3.1),[2.0,1.4]),8.72)
+        _assertNumNear(Vec2.cross((-4.2,0.75),Vec2(2.0,1.0)),-5.7)
+        _assertNumNear(Vec2.cross([7.6,1.7],Vec2(1.7,-0.5)),-6.69)
 
     def testCrossPolar(self):
         for r1,t1,r2,t2 in (
@@ -1157,7 +1157,7 @@ class TestCross:
         ):
             cross1 = Vec2.cross(Vec2.fromPolarDeg(r1,t1),Vec2.fromPolarDeg(r2,t2))
             cross2 = r1 * r2 * math.sin(math.radians(t2-t1))
-            _testNumNear(cross1,cross2,1e-14)
+            _assertNumNear(cross1,cross2,tol=1e-14)
 
     def testCrossZero(self):
         assert Vec2.cross(Vec2(),Vec2()) == 0
@@ -1167,14 +1167,14 @@ class TestCross:
     def testCrossParallel(self):
         assert Vec2.cross(Vec2(8,-11),Vec2(24,-33)) == 0
         assert Vec2.cross(Vec2(-6,-14),Vec2(15,35)) == 0
-        _testNumNear(Vec2.cross(Vec2(-0.3,0.8),Vec2(1.2,-3.2)),0.0)
-        _testNumNear(Vec2.cross(Vec2(1.56,-2.56),Vec2(-1.56,2.56)),0.0)
+        _assertNumNear(Vec2.cross(Vec2(-0.3,0.8),Vec2(1.2,-3.2)),0.0)
+        _assertNumNear(Vec2.cross(Vec2(1.56,-2.56),Vec2(-1.56,2.56)),0.0)
 
     def testCrossOrthogonal(self):
         assert Vec2.cross(Vec2(5,12),Vec2(-12,5)) == 169
         assert Vec2.cross(Vec2(-6,13),Vec2(13,6)) == -205
-        _testNumNear(Vec2.cross(Vec2(2.2,1.8),Vec2(-2.7,3.3)),12.12)
-        _testNumNear(Vec2.cross(Vec2(17.2,2.0),Vec2(1.0,-8.6)),-149.92)
+        _assertNumNear(Vec2.cross(Vec2(2.2,1.8),Vec2(-2.7,3.3)),12.12)
+        _assertNumNear(Vec2.cross(Vec2(17.2,2.0),Vec2(1.0,-8.6)),-149.92)
 
     def testTypeError(self):
         for v in ('',True,set(),'0.0',3.5,-4,(0,True),['',1.9]):
@@ -1204,18 +1204,18 @@ class TestDistance:
     # distance
 
     def testDist(self):
-        _testNumNear(Vec2.distance(Vec2(5,-3),Vec2(3,0)),math.sqrt(13))
-        _testNumNear(Vec2.distance(Vec2(-8.5,6.3),Vec2(-5.5,2.3)),5.0)
-        _testNumNear(Vec2.distance(Vec2(5.1,8.8),Vec2(5.9,8.8)),0.8)
-        _testNumNear(Vec2.distance(Vec2(-0.2,0.3),Vec2(-0.2,-0.4)),0.7)
+        _assertNumNear(Vec2.distance(Vec2(5,-3),Vec2(3,0)),math.sqrt(13))
+        _assertNumNear(Vec2.distance(Vec2(-8.5,6.3),Vec2(-5.5,2.3)),5.0)
+        _assertNumNear(Vec2.distance(Vec2(5.1,8.8),Vec2(5.9,8.8)),0.8)
+        _assertNumNear(Vec2.distance(Vec2(-0.2,0.3),Vec2(-0.2,-0.4)),0.7)
 
     def testDistHuge(self):
-        _testNumNear(Vec2.distance(Vec2(1.1e215,9.7e214),Vec2(2.1e215,-3e213)),1e215*math.sqrt(2))
-        _testNumNear(Vec2.distance(Vec2(4.8e104,-6.73e103),Vec2(4.83e104,-7.13e103)),5e102,2e-15)
+        _assertNumNear(Vec2.distance(Vec2(1.1e215,9.7e214),Vec2(2.1e215,-3e213)),1e215*math.sqrt(2))
+        _assertNumNear(Vec2.distance(Vec2(4.8e104,-6.73e103),Vec2(4.83e104,-7.13e103)),5e102,tol=2e-15)
 
     def testDistTiny(self):
-        _testNumClose(Vec2.distance(Vec2(-6e-111,-5e-111),Vec2(6e-111,0.0)),1.3e-110)
-        _testNumClose(Vec2.distance(Vec2(8e-241,5e-241),Vec2(1.6e-240,-1e-240)),1.7e-240)
+        _assertNumClose(Vec2.distance(Vec2(-6e-111,-5e-111),Vec2(6e-111,0.0)),1.3e-110)
+        _assertNumClose(Vec2.distance(Vec2(8e-241,5e-241),Vec2(1.6e-240,-1e-240)),1.7e-240)
 
     def testDistZero(self):
         assert Vec2.distance(Vec2(),Vec2()) == 0.0
@@ -1225,14 +1225,14 @@ class TestDistance:
         assert Vec2.distance(Vec2(),v2) == v2.magnitude()
 
     def testDistSeq(self):
-        _testNumNear(Vec2.distance(Vec2(6.2,0.0),(5.2,0.0)),1.0)
-        _testNumNear(Vec2.distance(Vec2(3.7,-4.1),[6.7,-8.1]),5.0)
-        _testNumNear(Vec2.distance((4,6),Vec2(0,9)),5.0)
-        _testNumNear(Vec2.distance([0,8],Vec2(0,86)),78.0)
-        _testNumNear(Vec2.distance((108,973),(113,961)),13.0)
-        _testNumNear(Vec2.distance([82,-41],[83,-42]),math.sqrt(2))
-        _testNumNear(Vec2.distance((50,60),[51,64]),math.sqrt(17))
-        _testNumNear(Vec2.distance([-6,-8],(-21,-16)),17.0)
+        _assertNumNear(Vec2.distance(Vec2(6.2,0.0),(5.2,0.0)),1.0)
+        _assertNumNear(Vec2.distance(Vec2(3.7,-4.1),[6.7,-8.1]),5.0)
+        _assertNumNear(Vec2.distance((4,6),Vec2(0,9)),5.0)
+        _assertNumNear(Vec2.distance([0,8],Vec2(0,86)),78.0)
+        _assertNumNear(Vec2.distance((108,973),(113,961)),13.0)
+        _assertNumNear(Vec2.distance([82,-41],[83,-42]),math.sqrt(2))
+        _assertNumNear(Vec2.distance((50,60),[51,64]),math.sqrt(17))
+        _assertNumNear(Vec2.distance([-6,-8],(-21,-16)),17.0)
 
     def testTypeError(self):
         for v in (object(),set(),'8',[5,dict()],False):
@@ -1443,7 +1443,7 @@ class TestPerp:
             Vec2(-16.1,-3.29),
             Vec2(4.62,-7.41)
         ):
-            _testNumNear(v @ v.perp(), 0.0, 5e-15)
+            _assertNumNear(v @ v.perp(), 0.0, tol=5e-15)
 
 class TestPlaneAngle:
     # angleRad, angleDeg, signedAngleRad, signedAngleDeg
@@ -1460,7 +1460,7 @@ class TestPlaneAngle:
             (Vec2(math.sqrt(3),-1.0),11*pi/6),
             (Vec2(1.0,-1e-20),2*pi)
         ):
-            _testNumClose(v.angleRad(),a)
+            _assertNumClose(v.angleRad(),a)
 
     def testAngleRadPolar(self):
         for r,t in (
@@ -1471,7 +1471,7 @@ class TestPlaneAngle:
             (0.68,1.3),
             (3.7,5.01)
         ):
-            _testNumClose(Vec2.fromPolarRad(r,t).angleRad(),t)
+            _assertNumClose(Vec2.fromPolarRad(r,t).angleRad(),t)
 
     def testAngleDeg(self):
         for v,a in (
@@ -1484,7 +1484,7 @@ class TestPlaneAngle:
             (Vec2(math.sqrt(3),1),30),
             (Vec2(1.0,-1e-20),360)
         ):
-            _testNumClose(v.angleDeg(),a)
+            _assertNumClose(v.angleDeg(),a)
 
     def testAngleDegPolar(self):
         for r,t in (
@@ -1495,7 +1495,7 @@ class TestPlaneAngle:
             (38,301),
             (16,180)
         ):
-            _testNumClose(Vec2.fromPolarDeg(r,t).angleDeg(),t)
+            _assertNumClose(Vec2.fromPolarDeg(r,t).angleDeg(),t)
 
     def testSignedAngleRad(self):
         pi = math.pi
@@ -1508,7 +1508,7 @@ class TestPlaneAngle:
             (Vec2(-1.0,1e-20),pi),
             (Vec2(-1.0,-1e-20),-pi)
         ):
-            _testNumClose(v.signedAngleRad(),a)
+            _assertNumClose(v.signedAngleRad(),a)
 
     def testSignedAngleRadPolar(self):
         for r,t in (
@@ -1518,7 +1518,7 @@ class TestPlaneAngle:
             (12.5,0.0),
             (6.6,-1.0)
         ):
-            _testNumClose(Vec2.fromPolarRad(r,t).signedAngleRad(),t)
+            _assertNumClose(Vec2.fromPolarRad(r,t).signedAngleRad(),t)
 
     def testSignedAngleDeg(self):
         for v,a in (
@@ -1530,7 +1530,7 @@ class TestPlaneAngle:
             (Vec2(1,1)*math.sqrt(2)/2,45),
             (Vec2(3*math.sqrt(3),-3),-30)
         ):
-            _testNumClose(v.signedAngleDeg(),a)
+            _assertNumClose(v.signedAngleDeg(),a)
 
     def testSignedAngleDegPolar(self):
         for r,t in (
@@ -1541,7 +1541,7 @@ class TestPlaneAngle:
             (18,-90),
             (22,-160)
         ):
-            _testNumClose(Vec2.fromPolarDeg(r,t).signedAngleDeg(),t)
+            _assertNumClose(Vec2.fromPolarDeg(r,t).signedAngleDeg(),t)
 
     def testValueError(self):
         with pytest.raises(ValueError):
@@ -1567,8 +1567,8 @@ class TestToPolar:
             (Vec2(1.5,-1.5*math.sqrt(3)),3.0,5*pi/3)
         ):
             rr,tt = v.toPolarRad()
-            _testNumNear(r,rr)
-            _testNumNear(t,tt)
+            _assertNumNear(r,rr)
+            _assertNumNear(t,tt)
 
     def testToPolarDeg(self):
         for v,r,t in (
@@ -1580,8 +1580,8 @@ class TestToPolar:
             (Vec2(0,-1000),1000,270)
         ):
             rr,tt = v.toPolarDeg()
-            _testNumNear(r,rr)
-            _testNumNear(t,tt)
+            _assertNumNear(r,rr)
+            _assertNumNear(t,tt)
 
     def testToPolarHuge(self):
         pi = math.pi
@@ -1590,11 +1590,11 @@ class TestToPolar:
             (Vec2(0.0,9.61e159),9.61e159,pi/2,90)
         ):
             rr,tt = v.toPolarRad()
-            _testNumNear(r,rr)
-            _testNumNear(tr,tt)
+            _assertNumNear(r,rr)
+            _assertNumNear(tr,tt)
             rr,tt = v.toPolarDeg()
-            _testNumNear(r,rr)
-            _testNumNear(td,tt)
+            _assertNumNear(r,rr)
+            _assertNumNear(td,tt)
 
     def testToPolarTiny(self):
         pi = math.pi
@@ -1603,11 +1603,11 @@ class TestToPolar:
             (Vec2(-1.9e-171,1.9e-171),1.9e-171*math.sqrt(2),3*pi/4,135)
         ):
             rr,tt = v.toPolarRad()
-            _testNumClose(r,rr)
-            _testNumNear(tr,tt)
+            _assertNumClose(r,rr)
+            _assertNumNear(tr,tt)
             rr,tt = v.toPolarDeg()
-            _testNumClose(r,rr)
-            _testNumNear(td,tt)
+            _assertNumClose(r,rr)
+            _assertNumNear(td,tt)
 
     def testToPolarFromPolarRad(self):
         for r,t in (
@@ -1619,8 +1619,8 @@ class TestToPolar:
             (1.998,2.3)
         ):
             rr,tt = Vec2.fromPolarRad(r,t).toPolarRad()
-            _testNumNear(r,rr)
-            _testNumNear(t,tt)
+            _assertNumNear(r,rr)
+            _assertNumNear(t,tt)
 
     def testToPolarFromPolarDeg(self):
         for r,t in (
@@ -1632,8 +1632,8 @@ class TestToPolar:
             (7.23,200)
         ):
             rr,tt = Vec2.fromPolarDeg(r,t).toPolarDeg()
-            _testNumNear(r,rr)
-            _testNumNear(t,tt)
+            _assertNumNear(r,rr)
+            _assertNumNear(t,tt)
 
     def testOverflowError(self):
         # magnitude too large
@@ -1777,8 +1777,8 @@ class TestMultivalue:
         for v in (Vec2(5,7),Vec2(-6.5,12.2),Vec2(7.9,-3.1)):
             a = v.angleRad()
             s,c = v.sincos()
-            _testNumNear(math.sin(a),s)
-            _testNumNear(math.cos(a),c)
+            _assertNumNear(math.sin(a),s)
+            _assertNumNear(math.cos(a),c)
 
     def testSinCosRadius(self):
         for v in (Vec2(1.5,-3),Vec2(10.1,9.4),Vec2(4.6,-1.4)):
@@ -1807,7 +1807,7 @@ class TestAngleBetween:
             (Vec2(1,-1),Vec2(0,0.0001),3*pi/4),
             (Vec2(-6.81,-6.81),Vec2(-2.0,-2.0*math.sqrt(3)),pi/12)
         ):
-            _testNumNear(Vec2.angleBetweenRad(u,v),a)
+            _assertNumNear(Vec2.angleBetweenRad(u,v),a)
 
     def testAngleBetweenDeg(self):
         for u,v,a in (
@@ -1818,38 +1818,38 @@ class TestAngleBetween:
             (Vec2(0,0.017),Vec2(28.9,-28.9),135),
             (Vec2(1,math.sqrt(3)),Vec2(1,-math.sqrt(3)),120)
         ):
-            _testNumNear(Vec2.angleBetweenDeg(u,v),a)
+            _assertNumNear(Vec2.angleBetweenDeg(u,v),a)
 
     def testAngleBetweenHuge(self):
-        _testNumNear(Vec2.angleBetweenRad(Vec2(-1e104,0),Vec2(0,3e104)),math.pi/2)
-        _testNumNear(Vec2.angleBetweenDeg(
+        _assertNumNear(Vec2.angleBetweenRad(Vec2(-1e104,0),Vec2(0,3e104)),math.pi/2)
+        _assertNumNear(Vec2.angleBetweenDeg(
             Vec2(1e250*math.sqrt(3),1e250),Vec2(1e250*math.sqrt(3),-1e250)),60)
 
     def testAngleBetweenTiny(self):
-        _testNumNear(Vec2.angleBetweenRad(
+        _assertNumNear(Vec2.angleBetweenRad(
             Vec2(-1e-183,1e-183*math.sqrt(3)),Vec2(-1e-183,-1e-183*math.sqrt(3))),2*math.pi/3)
-        _testNumNear(Vec2.angleBetweenDeg(Vec2(1e-95,0),Vec2(0,-1e-99)),90)
+        _assertNumNear(Vec2.angleBetweenDeg(Vec2(1e-95,0),Vec2(0,-1e-99)),90)
 
     def testAngleBetweenRadSeq(self):
         pi = math.pi
-        _testNumNear(Vec2.angleBetweenRad(Vec2(1,1),(0,6)),pi/4)
-        _testNumNear(Vec2.angleBetweenRad(Vec2(4,0),[-3,-3]),3*pi/4)
-        _testNumNear(Vec2.angleBetweenRad((6.8,9.1),Vec2(-6.8,-9.1)),pi)
-        _testNumNear(Vec2.angleBetweenRad([7.1,-3.8],Vec2(-3.8,-7.1)),pi/2)
-        _testNumNear(Vec2.angleBetweenRad((4.6,-4.6),(-3.1,-3.1)),pi/2)
-        _testNumNear(Vec2.angleBetweenRad([-6,6],[0,3.14]),pi/4)
-        _testNumNear(Vec2.angleBetweenRad((-3.63,0.02),[3.63,-0.02]),pi)
-        _testNumNear(Vec2.angleBetweenRad([0,-0.01],(-0.03,0.03)),3*pi/4)
+        _assertNumNear(Vec2.angleBetweenRad(Vec2(1,1),(0,6)),pi/4)
+        _assertNumNear(Vec2.angleBetweenRad(Vec2(4,0),[-3,-3]),3*pi/4)
+        _assertNumNear(Vec2.angleBetweenRad((6.8,9.1),Vec2(-6.8,-9.1)),pi)
+        _assertNumNear(Vec2.angleBetweenRad([7.1,-3.8],Vec2(-3.8,-7.1)),pi/2)
+        _assertNumNear(Vec2.angleBetweenRad((4.6,-4.6),(-3.1,-3.1)),pi/2)
+        _assertNumNear(Vec2.angleBetweenRad([-6,6],[0,3.14]),pi/4)
+        _assertNumNear(Vec2.angleBetweenRad((-3.63,0.02),[3.63,-0.02]),pi)
+        _assertNumNear(Vec2.angleBetweenRad([0,-0.01],(-0.03,0.03)),3*pi/4)
 
     def testAngleBetweenDegSeq(self):
-        _testNumNear(Vec2.angleBetweenDeg(Vec2(-1.5,0),(0,-0.0001)),90)
-        _testNumNear(Vec2.angleBetweenDeg(Vec2(1.66,-3.66),[-3.32,7.32]),180)
-        _testNumNear(Vec2.angleBetweenDeg((1.1,-2.5),Vec2(2.2,-5.0)),0)
-        _testNumNear(Vec2.angleBetweenDeg([6.3,-6.3],Vec2(2.9,0)),45)
-        _testNumNear(Vec2.angleBetweenDeg((-2.51,7.06),(7.53,-21.18)),180)
-        _testNumNear(Vec2.angleBetweenDeg([-4.3,4.2],[-4.2,-4.3]),90)
-        _testNumNear(Vec2.angleBetweenDeg((7,7),[0,-0.000984]),135)
-        _testNumNear(Vec2.angleBetweenDeg([0.0,-4.8],(-3,-3)),45)
+        _assertNumNear(Vec2.angleBetweenDeg(Vec2(-1.5,0),(0,-0.0001)),90)
+        _assertNumNear(Vec2.angleBetweenDeg(Vec2(1.66,-3.66),[-3.32,7.32]),180)
+        _assertNumNear(Vec2.angleBetweenDeg((1.1,-2.5),Vec2(2.2,-5.0)),0)
+        _assertNumNear(Vec2.angleBetweenDeg([6.3,-6.3],Vec2(2.9,0)),45)
+        _assertNumNear(Vec2.angleBetweenDeg((-2.51,7.06),(7.53,-21.18)),180)
+        _assertNumNear(Vec2.angleBetweenDeg([-4.3,4.2],[-4.2,-4.3]),90)
+        _assertNumNear(Vec2.angleBetweenDeg((7,7),[0,-0.000984]),135)
+        _assertNumNear(Vec2.angleBetweenDeg([0.0,-4.8],(-3,-3)),45)
 
     def testAngleBetweenRadPolar(self):
         for r,t,a in (
@@ -1860,7 +1860,7 @@ class TestAngleBetween:
             (3.41,-0.9,-2.81),
             (6.6,2.2,-1.1)
         ):
-            _testNumNear(Vec2.angleBetweenRad(Vec2.fromPolarRad(r,t),Vec2.fromPolarRad(r,t+a)),
+            _assertNumNear(Vec2.angleBetweenRad(Vec2.fromPolarRad(r,t),Vec2.fromPolarRad(r,t+a)),
                 abs(a))
 
     def testAngleBetweenDegPolar(self):
@@ -1872,7 +1872,7 @@ class TestAngleBetween:
             (0.36,-66,42),
             (2.1,21,21)
         ):
-            _testNumNear(Vec2.angleBetweenDeg(Vec2.fromPolarDeg(r,t),Vec2.fromPolarDeg(r,t+a)),
+            _assertNumNear(Vec2.angleBetweenDeg(Vec2.fromPolarDeg(r,t),Vec2.fromPolarDeg(r,t+a)),
                 abs(a))
 
     def testAngleBetweenValueError(self):
@@ -1929,7 +1929,7 @@ class TestProjection:
             (Vec2(0,7.12),0,-4.8)
         ):
             perp = onto.perp()
-            _testNumNear(onto@perp,0.0,1e-14)
+            _assertNumNear(onto@perp,0.0,tol=1e-14)
             v = sPara*onto + sPerp*perp
             _testVecNear(v.projectOnto(onto),sPara*onto)
 
@@ -1997,7 +1997,7 @@ class TestRejection:
             (Vec2(0,-8.123),0,-2.8)
         ):
             perp = from_.perp()
-            _testNumNear(from_@perp,0.0,1e-14)
+            _assertNumNear(from_@perp,0.0,tol=1e-14)
             v = sPara*from_ + sPerp*perp
             _testVecNear(v.rejectFrom(from_),sPerp*perp)
 
@@ -2065,7 +2065,7 @@ class TestReflectionPlane:
             (Vec2(0,-9.99),0,1.62)
         ):
             perp = normal.perp()
-            _testNumNear(normal@perp,0.0,1e-14)
+            _assertNumNear(normal@perp,0.0,tol=1e-14)
             v = sPara*normal + sPerp*perp
             _testVecNear(v.reflectAcrossPlane(normal),sPerp*perp-sPara*normal)
 
@@ -2137,7 +2137,7 @@ class TestReflectionAxis:
             (Vec2(0,6.203),0,-12.0)
         ):
             perp = axis.perp()
-            _testNumNear(axis@perp,0.0,1e-14)
+            _assertNumNear(axis@perp,0.0,tol=1e-14)
             v = sPara*axis + sPerp*perp
             _testVecNear(v.reflectAlongAxis(axis),sPara*axis-sPerp*perp)
 
